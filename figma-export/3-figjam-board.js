@@ -264,6 +264,7 @@ function main() {
     const scenArg = process.argv.find(a => a.startsWith('--scen='));
     const scenOnly = scenArg ? scenArg.slice(7).split(',').map(x => x.trim().toUpperCase()).filter(Boolean) : null;   // ใส่ --scen เท่านั้น (manifest รวมภาพทุก S ไว้แล้ว · ไม่กรองตาม sm.scen กันชุดเต็มหดเหลือ S ที่ส่งล่าสุด)
     if (scenOnly) console.log('เฉพาะ scenario: ' + scenOnly.join(' '));
+    const noSubScen = [];
     u.sections.forEach((sec, i) => {
       const color = i === 0 ? [255, 255, 255] : tint[(i - 1) % tint.length];
       const sm1 = sec.name.match(/Scenario (\d+) · /);
@@ -279,6 +280,15 @@ function main() {
         const tOrder = Object.keys(sm.titles || {});
         const subOnly = subs.filter(Boolean).sort((a, b) => (tOrder.indexOf(a) < 0 ? 999 : tOrder.indexOf(a)) - (tOrder.indexOf(b) < 0 ? 999 : tOrder.indexOf(b)));
         if (subOnly.length && subs.includes('')) console.log('S' + m[1] + ': ข้ามจอรหัสแบบเก่า ' + shots.filter(x => !subOf(x)).length + ' จอ (มีจอเรื่องย่อยแล้ว · ชุดเก่าที่ค้างบนหน้า Figma)');
+        /* 25 พ.ย. 2569 เจ้าของงาน "s4 figjam ไม่ตรง figma" · "เช็คให้หมด ไม่ให้เรียงแบบเก่า": scenario ที่แตกเรื่องย่อยแล้ว (titles มีรหัส <ตัวอักษร><เลข> ของตัวอักษรเดียวกัน) ห้ามใช้จอรหัสเก่าแทน
+           ยังไม่มีภาพจอเรื่องย่อย = ไม่สร้าง section · บอกให้ส่งภาพจอใหม่ */
+        const letter = (shots[0].code.match(/^[A-Z]/) || [''])[0];
+        if (!subOnly.length && tOrder.some(k => new RegExp('^' + letter + '\\d+$').test(k))) {
+          const need = tOrder.filter(k => new RegExp('^' + letter + '\\d+$').test(k));
+          console.log('⚠ S' + m[1] + ': ยังไม่มีภาพจอเรื่องย่อย ' + need[0] + '–' + need[need.length - 1] + ' (มีแต่จอรหัสเก่า ' + shots.length + ' จอ) — ไม่สร้างบอร์ด · ส่งภาพจอ S' + m[1] + ' จาก Figma ใหม่');
+          noSubScen.push('S' + m[1]);
+          return;
+        }
         const parts = subOnly.length ? subOnly.map(g => ({ g, shots: shots.filter(x => subOf(x) === g) })) : [{ g: '', shots }];
         for (const part of parts) {
         const shots = part.shots;
@@ -297,6 +307,7 @@ function main() {
         }
       }
     });
+    if (noSubScen.length) console.log('⚠ ยังไม่มีภาพจอเรื่องย่อย ' + noSubScen.length + ' scenario: ' + noSubScen.join(' ') + ' — ในปลั๊กอินบำรุงรักษา (Figma) กด "ส่งภาพจอบนหน้านี้ไป FigJam" ใหม่ (อ่านทุกหน้า Maintainance แล้ว)');
   }
 
   // journey ต่อกันทั้งเรื่อง (22 ต.ค. 2569 · เจ้าของงาน "ที่ส่งไปไม่ได้ต่อกัน แต่สิ่งที่อยากได้คือต่อกัน")

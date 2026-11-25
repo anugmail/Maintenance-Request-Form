@@ -1574,18 +1574,29 @@ async function auditDuplicates() {
 async function exportShots(dir, scen, titles) {   // scen = ['S1', 'S2'] ส่งเฉพาะ scenario ที่ติ๊ก (ว่าง = ทุกจอ · 9 พ.ย. 2569 เจ้าของงาน "อยากแยกการ export figjam ออกเป็น S เหมือนกันได้หรือไม่")
   errors.length = 0;
   const page = figma.currentPage;
+  /* 25 พ.ย. 2569 เจ้าของงาน "s4 figjam ไม่ตรง figma" · "เช็คให้หมด ไม่ให้เรียงแบบเก่า": หน้าเต็มแล้วจอชุดใหม่ไปลงหน้า <ชื่อหน้า>-2 -3 (roomyPage) แต่เดิมส่งเฉพาะหน้าที่เปิดอยู่
+     ⇒ จอเรื่องย่อยไม่ถึง FigJam บอร์ดเลยใช้จอรหัสเก่า · ส่งจากหน้าที่เปิด + ทุกหน้าชื่อ PLUGIN.page / PLUGIN.page-<n> */
+  const pre = (PLUGIN.page || '').toLowerCase(), sib = new RegExp('^' + pre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(-\\d+)?$');
+  const pages = [page].concat(pre ? figma.root.children.filter(p => p !== page && sib.test(p.name.trim().toLowerCase())) : []);
+  for (const p of pages) if (p.loadAsync) await p.loadAsync();
   /* 5 พ.ย. 2569 เจ้าของงาน "export figjam อยากให้ออกมาเป็นแบบนี้ มี mobile มาด้วย … บอกว่าส่วนใหน desktop , mobile" ⇒ ส่งจอ mobile ด้วย (ชื่อเฟรมลงท้าย " · mobile") · device ใน manifest */
-  const all = page.children.filter(n => n.type === 'FRAME' && n.name.indexOf(PLUGIN.prefix + ' / ') === 0 && n.name.indexOf(' · ตัดแล้ว') < 0);
+  const all = pages.flatMap(p => p.children.filter(n => n.type === 'FRAME' && n.name.indexOf(PLUGIN.prefix + ' / ') === 0 && n.name.indexOf(' · ตัดแล้ว') < 0));
   const shots = [], skipped = [];
   for (const f of all) {
     const mob = / · mobile$/.test(f.name), m = f.name.replace(/ · mobile$/, '').match(SHOT_RE);
     if (m) shots.push({ f, code: m[2] + m[3] + '.' + m[4], letter: m[2], sub: m[3], no: m[4], scenario: m[5], group: m[2] + m[3], groupName: m[6] || '', name: m[7], device: mob ? 'mobile' : 'desktop' }); else skipped.push(f.name);
   }
+  if (pages.length > 1) log('อ่านจอจาก ' + pages.length + ' หน้า: ' + pages.map(p => p.name.trim()).join(' · '));
+  /* scenario ที่แตกเรื่องย่อยแล้ว (titles มีรหัส <ตัวอักษร><เลข>) ส่งเฉพาะจอเรื่องย่อย ไม่ส่งจอรหัสแบบเก่า (C.1) ที่ค้างบนหน้า */
+  const splitL = new Set(Object.keys(titles || {}).map(k => (k.match(/^([A-Z])\d+$/) || [])[1]).filter(Boolean));
+  const scenOf = new Map(shots.map(x => [x.letter, x.scenario]));
+  const oldN = shots.filter(x => splitL.has(x.letter) && !x.sub).length;
+  if (oldN) { shots.splice(0, shots.length, ...shots.filter(x => !(splitL.has(x.letter) && !x.sub))); log('ข้ามจอรหัสแบบเก่าของ scenario ที่แตกเรื่องย่อยแล้ว ' + oldN + ' จอ'); }
   /* หน้าเดียวกันมีหลายชุด ⇒ จอรหัสเดียวกันเก็บตัวที่สร้างล่าสุด
      9 พ.ย. 2569 เดิมเลือกตามตำแหน่งล่างสุด แต่หน้าเต็มแล้วปลั๊กอินวางชุดใหม่ที่ช่องว่างด้านบนหรือคอลัมน์ขวา ⇒ ส่งชุดเก่าไป FigJam (เจ้าของงาน "ของฝั่ง figma มาแล้ว แต่ figjam ยังไม่มา")
      9 พ.ย. 2569 (รอบ 2 · เจ้าของงาน "ทำไมหน้า figjam ไม่เท่า figma ทำให้เท่าหน่อย"): buildGrid วางทุกชิ้นด้วย page.insertChild(0) ⇒ ชุดใหม่อยู่ลำดับต้นของ page.children (ล่างสุดของแผง Layers)
      ไม่ใช่ลำดับท้าย — รอบแรกเลือกลำดับท้ายจึงได้ชุดเก่าสุด (A.20 ฉบับก่อน 6 พ.ย.) ⇒ จอที่มีเวลาสร้าง (pluginData builtAt) เลือกตามเวลา · จอที่สร้างก่อนมีเวลา ลำดับต้นของหน้า = ล่าสุด */
-  const order = new Map(page.children.map((n, i) => [n.id, i]));
+  const order = new Map(pages.flatMap(p => p.children).map((n, i) => [n.id, i]));
   const builtAt = (f) => +((f.getPluginData && f.getPluginData('builtAt')) || 0);
   const seen = new Set();
   const total = shots.length;
@@ -1593,6 +1604,9 @@ async function exportShots(dir, scen, titles) {   // scen = ['S1', 'S2'] ส่�
   shots.splice(0, shots.length, ...shots.filter(x => !seen.has(x.code + x.device) && seen.add(x.code + x.device)));
   if (total > shots.length) log('หน้านี้มีจอหลายชุด — ส่งเฉพาะชุดที่สร้างล่าสุดของแต่ละจอ · ข้ามชุดเก่า ' + (total - shots.length) + ' จอ');
   if (scen && scen.length) { shots.splice(0, shots.length, ...shots.filter(x => scen.indexOf(x.scenario) >= 0)); log('ส่งเฉพาะ ' + scen.join(' ')); }
+  const subLetters = new Set(shots.filter(x => x.sub).map(x => x.letter));
+  const noSub = [...splitL].filter(l => !subLetters.has(l)).map(l => scenOf.get(l) || l).filter(t => !(scen && scen.length) || scen.indexOf(t) >= 0);
+  if (noSub.length) log('⚠ ยังไม่มีจอเรื่องย่อยบนหน้า ' + PLUGIN.page + ' ทุกหน้า: ' + noSub.join(' ') + ' — กด "สร้างเฉพาะ scenario ที่เลือก" ของ scenario นั้นก่อน แล้วส่งภาพจอใหม่ (บอร์ด FigJam ของ scenario นั้นจะยังไม่ขึ้น ไม่ใช้จอรหัสเก่าแทน)');
   const key = (s) => s.letter + (s.sub || '').padStart(3, '0') + '.' + s.no.split('.').map(x => x.padStart(3, '0')).join('.');
   shots.sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
   if (!shots.length) { log('ไม่พบเฟรมจอ "' + PLUGIN.prefix + ' / …" บนหน้า "' + page.name + '" — เปิดหน้าที่มีจอแล้วกดใหม่'); return; }
