@@ -3901,86 +3901,6 @@ const SCREEN_COUNT = (title) => { const g = GROUPS.find(x => x.subs[0].tag === t
    แต่ละบล็อก scenario = ผัง userflow ซ้ายสุด + ป้าย Device + คอลัมน์จอ A.1 A.2 … (แถว Desktop แล้ว Mobile ตามที่เลือก) */
 const PAGE_NAMES = ['Maintainance', 'Maintenance'];
 const BLOCK_H = 7000;   // ความสูงที่เผื่อต่อ 1 บล็อก scenario ตอนเช็คว่าหน้าเหลือที่พอไหม
-/* ย้ายบล็อกล่าสุดที่ล้นขอบ (หรือที่ค้างบนหน้า -2 จากปุ่มรุ่นก่อน) มาไว้เหนือของเดิมบนหน้า Maintainance ไม่ต้องสร้างใหม่ · ของเดิมที่เหลือไม่แตะ แค่รายงานจำนวน */
-/* ลบจอของบล็อกที่ตัดออก (เจ้าของงาน 10 พ.ย. 2569 "ลบจอบล็อก M N เก่าออกให้ด้วย") — บล็อกว่างอ่านจาก BLOCK_OF ("… ตัดออก": J S11 · M S14 · N S15 · U S22)
-   ทุกหน้า Maintainance / Maintenance (รวม -2 -3) · ลบเฉพาะชิ้นชั้นบนสุดที่ปลั๊กอินสร้าง: จอ "MT / M.1 · …" · ป้าย "MT · M …" "MT · M.1 …" · flowchart "MT · M flowchart S14"
-   journey "MT · journey flowchart S14" · จอชุดเก่าที่ชื่อมี " · S14 — " · ชิ้นอื่นไม่แตะ · Ctrl/Cmd+Z ย้อนได้ */
-const CUT_BLOCKS = () => BLOCK_OF.map((t, i) => /ตัดออก/.test(t) ? [LETTERS[i], t.split(' ')[0]] : null).filter(Boolean);
-const cutHit = (n, P0) => CUT_BLOCKS().some(([L, tag]) => n.indexOf(P0 + ' / ' + L + '.') === 0 || n.indexOf(P0 + ' · ' + L + ' ') === 0 || n.indexOf(P0 + ' · ' + L + '.') === 0
-  || (n.indexOf(P0 + ' / ') === 0 && n.indexOf(' · ' + tag + ' — ') > 0) || n === P0 + ' · journey flowchart ' + tag);
-async function purgeCut() {
-  const P0 = PLUGIN.prefix;
-  await figma.loadAllPagesAsync();
-  const norm = (p) => p.name.trim().toLowerCase().replace(/^[^a-z0-9ก-๙]+/, '').replace(/[^a-z0-9ก-๙]+$/, '');
-  const pages = figma.root.children.filter(p => /^(maintainance|maintenance)(-\d+)?$/.test(norm(p)));
-  log('ลบจอของบล็อกที่ตัดออก: ' + CUT_BLOCKS().map(([L, t]) => L + ' (' + t + ')').join(' · ') + ' · หน้า ' + (pages.map(p => p.name.trim()).join(', ') || 'ไม่พบหน้า Maintainance'));
-  let total = 0;
-  for (const pg of pages) {
-    const dead = pg.children.filter(n => cutHit(n.name, P0));
-    const by = {}; dead.forEach(n => { const k = (n.name.match(/^\S+ [\/·] ([A-Z])/) || [])[1] || (n.name.match(/ (S\d+)( —|$)/) || [])[1] || '?'; by[k] = (by[k] || 0) + 1; });
-    dead.forEach(n => n.remove()); total += dead.length;
-    if (dead.length) log('  · หน้า ' + pg.name.trim() + ' ลบ ' + dead.length + ' ชิ้น (' + Object.keys(by).map(k => k + ' ' + by[k]).join(' · ') + ')');
-  }
-  log(total ? '✓ ลบแล้ว ' + total + ' ชิ้น · ย้อนได้ด้วย Ctrl/Cmd+Z' : '✓ ไม่มีจอของบล็อกที่ตัดออกเหลืออยู่');
-}
-/* ย้ายจอของบล็อกที่ตัดออกไปรวมในกรอบ "ตัดออกแล้ว" (เจ้าของงาน 10 พ.ย. 2569 "ตัดออกจากตรงที่ export หรือแยกไว้อีก section ให้ด้วย ว่า scen นี้ ตัดออกแล้ว")
-   ไม่ลบ · กรอบ (frame ไม่ใช่ section ตาม R19) ขวาสุดของหน้า · หัว Header Type=Header "Scenario ที่ตัดออกแล้ว" · บล็อกละแถบ Subheader State=Failed (แดง) บอก scenario วันที่ และเหตุผลจาก SCEN_CUT
-   ชิ้นที่ย้ายเปลี่ยนชื่อขึ้นต้น "ตัดออก · " ⇒ ส่งภาพ/journey/ปุ่มอื่นที่หาชื่อ "MT / " ไม่หยิบไป · กดซ้ำได้ ต่อท้ายกรอบเดิม */
-async function archiveCut() {
-  const P0 = PLUGIN.prefix;
-  await figma.loadAllPagesAsync();
-  try { await resolveAll(['Header']); } catch (e) { /* ไม่มี Header ใช้แถบธรรมดา */ }
-  const norm = (p) => p.name.trim().toLowerCase().replace(/^[^a-z0-9ก-๙]+/, '').replace(/[^a-z0-9ก-๙]+$/, '');
-  const pages = figma.root.children.filter(p => /^(maintainance|maintenance)(-\d+)?$/.test(norm(p)));
-  const why = {}; SCEN_CUT.forEach(c => { why[c[0]] = c; });
-  let total = 0;
-  for (const pg of pages) {
-    const groups = CUT_BLOCKS().map(([L, tag]) => [L, tag, pg.children.filter(n => n.name.indexOf('ตัดออก · ') !== 0 && n.name !== 'ตัดออกแล้ว' && cutHit(n.name, P0) &&
-      (n.name.indexOf(P0 + ' / ' + L + '.') === 0 || n.name.indexOf(P0 + ' · ' + L + ' ') === 0 || n.name.indexOf(P0 + ' · ' + L + '.') === 0 || n.name.indexOf(' · ' + tag + ' — ') > 0 || n.name === P0 + ' · journey flowchart ' + tag))]).filter(g => g[2].length);
-    if (!groups.length) continue;
-    let box = pg.children.find(n => n.type === 'FRAME' && n.name === 'ตัดออกแล้ว');
-    if (!box) {
-      const right = pg.children.reduce((x, n) => Math.max(x, n.x + n.width), 0), top = pg.children.reduce((y, n) => Math.min(y, n.y), 0);
-      box = figma.createFrame(); box.name = 'ตัดออกแล้ว'; box.fills = []; box.clipsContent = false; pg.appendChild(box); box.x = right + 4000; box.y = top;
-      CREATED = []; const hd = await blockHeader(P0, 'Page', 'Scenario ที่ตัดออกแล้ว — ไม่ใช้ export · เก็บไว้ดูประวัติ', 3000); hd.name = 'ตัดออกแล้ว · หัว'; box.appendChild(hd); hd.x = 0; hd.y = 0;
-    }
-    let y = box.children.reduce((m, n) => Math.max(m, n.y + n.height), 0) + 400;
-    for (const [L, tag, nodes] of groups) {
-      const minX = Math.min(...nodes.map(n => n.x)), minY = Math.min(...nodes.map(n => n.y)), maxX = Math.max(...nodes.map(n => n.x + n.width)), maxY = Math.max(...nodes.map(n => n.y + n.height));
-      const c = why[tag] || [tag, '', 'ตัดออก'];
-      CREATED = []; const bar = await flowBar(P0, 'ตัดออก ' + tag, c[1] + ' — ' + c[2], 'Failed', Math.max(1440, maxX - minX)); bar.name = 'ตัดออก · ' + tag + ' (บล็อก ' + L + ')';
-      box.appendChild(bar); bar.x = 0; bar.y = y; y += bar.height + 80;
-      for (const n of nodes) { const dx = n.x - minX, dy = n.y - minY; box.appendChild(n); n.x = dx; n.y = y + dy; n.name = 'ตัดออก · ' + n.name; }
-      y += (maxY - minY) + 400;
-      log('  · ' + tag + ' (บล็อก ' + L + ') ย้าย ' + nodes.length + ' ชิ้นเข้ากรอบ "ตัดออกแล้ว" บนหน้า ' + pg.name.trim());
-      total += nodes.length;
-    }
-    try { const w = box.children.reduce((m, n) => Math.max(m, n.x + n.width), 0); box.resizeWithoutConstraints(Math.max(3000, w), y); } catch (e) { warn('ขนาดกรอบตัดออกแล้ว', e); }
-  }
-  CREATED = [];
-  log(total ? '✓ ย้ายจอของ scenario ที่ตัดออกแล้ว ' + total + ' ชิ้น ไปกรอบ "ตัดออกแล้ว" ขวาสุดของหน้า · ย้อนได้ด้วย Ctrl/Cmd+Z' : '✓ ไม่มีจอของบล็อกที่ตัดออกเหลืออยู่นอกกรอบ "ตัดออกแล้ว"');
-}
-async function moveLatest() {
-  const main = (await namedPage(PAGE_NAMES)).page, tag = PLUGIN.prefix + ' · ', scr = PLUGIN.prefix + ' / ';
-  await figma.setCurrentPageAsync(main);
-  const isBar = (n) => n.name.indexOf(tag) === 0 && /^[A-Z] /.test(n.name.slice(tag.length)) && n.name.indexOf(' userflow S') < 0 && n.name.indexOf(' flowchart S') < 0;
-  const spare = figma.root.children.filter(p => new RegExp('^' + PAGE_NAMES[0] + '-\\d+$', 'i').test(p.name.trim()));
-  let src = main, nodes = [];
-  for (const p of spare) { if (p.loadAsync) await p.loadAsync(); if (p.children.some(isBar)) { src = p; nodes = p.children.slice(); break; } }
-  if (!nodes.length) { const last = main.children.filter(isBar).reduce((m, n) => Math.max(m, n.y), 0); if (last > CANVAS_MAX) nodes = main.children.filter(n => n.y >= last); }
-  if (!nodes.length) { log('บล็อกล่าสุดบนหน้า "' + main.name.trim() + '" อยู่ในขอบพื้นที่วางงานอยู่แล้ว ไม่ต้องย้าย'); return; }
-  const spot = fitOn(main, nodes);   // แบบเดียวกับตอนสร้าง: ใต้ของเดิม → ช่องว่างจากขอบบน → คอลัมน์ใหม่ทางขวา (4 พ.ย. 2569)
-  if (!spot) { log('⚠ หน้านี้ไม่มีที่ว่างในขอบพื้นที่วางงานแล้ว — ย้ายไม่สำเร็จ ไม่มีอะไรเปลี่ยน'); return; }
-  if (src !== main) for (const n of nodes.slice().reverse()) main.insertChild(0, n);   // ลำดับต้นของหน้าแบบตอนสร้าง (buildGrid insertChild 0) ⇒ exportShots นับเป็นชุดล่าสุด · เดิม appendChild ไปอยู่ลำดับท้าย (9 พ.ย. 2569)
-  shiftAll(nodes, spot);
-  if (src !== main && !src.children.length) { log('ลบหน้าว่าง "' + src.name + '" แล้ว'); src.remove(); }
-  const screens = nodes.filter(n => n.name.indexOf(scr) === 0);
-  figma.currentPage.selection = screens.slice(0, 1);
-  figma.viewport.scrollAndZoomIntoView(screens.slice(0, 6));
-  log('✓ ย้ายบล็อกล่าสุด ' + screens.length + ' จอ (' + nodes.length + ' ชิ้น) มาไว้ในขอบพื้นที่วางงานบนหน้า "' + main.name.trim() + '" แล้ว (' + (spot.side ? 'คอลัมน์ใหม่ทางขวา x=' + Math.round(spot.x) + ', ' : '') + 'y=' + Math.round(spot.y) + ')');
-  const left = main.children.filter(n => n.y > CANVAS_MAX && n.name.indexOf(scr) === 0).length;
-  if (left) log('บนหน้านี้ยังมีจอชุดเก่าเกินขอบอีก ' + left + ' จอ ไม่ได้แตะ');
-}
 async function buildSet(SCEN, GRP, what, devices, gridOpts) {
   errors.length = 0;
   const t0 = Date.now();
@@ -4338,25 +4258,6 @@ async function buildJourneyAll() {
   const first = page.children.find(n => n.name.indexOf(PLUGIN.prefix + ' · Journey') === 0); if (first) figma.viewport.scrollAndZoomIntoView([first]);
 }
 
-/* ---------- ลบลิงก์กดต่อจอออกจากหน้า (2 พ.ย. 2569 เจ้าของงาน "ที่กดแล้วไปหน้าต่อไป กินทรัพยากรเยอะ เอาออก") ----------
-   ลบเฉพาะที่ปลั๊กอินเคยผูก: ON_CLICK ที่ไปจอ "MT / …" หรือ Back · interaction อื่นบน component (เช่น hover ของไลบรารี) และลิงก์ไปที่อื่นคงไว้ · flow starting point ของจอเหล่านี้ลบด้วย */
-async function clearPrototype(page) {
-  const P = PLUGIN.prefix + ' / ';
-  const screens = page.children.filter(n => n.type === 'FRAME' && n.name.indexOf(P) === 0);
-  if (!screens.length) { log('ไม่พบเฟรมจอ "' + P + '…" บนหน้า "' + page.name.trim() + '"'); return; }
-  const ids = new Set(screens.map(f => f.id));
-  const ours = (r) => r.trigger && r.trigger.type === 'ON_CLICK' && (r.actions || []).length > 0 && r.actions.every(a => a && (a.type === 'BACK' || (a.type === 'NODE' && ids.has(a.destinationId))));
-  let links = 0, nodes = 0;
-  for (const f of screens) for (const n of f.findAll(x => x.type === 'INSTANCE' && x.reactions && x.reactions.length)) {
-    const keep = n.reactions.filter(r => !ours(r));
-    if (keep.length === n.reactions.length) continue;
-    try { const gone = n.reactions.length - keep.length; await n.setReactionsAsync(keep); links += gone; nodes++; } catch (e) { warn('ลบลิงก์ ' + f.name, e); }
-  }
-  const starts = page.flowStartingPoints || [], left = starts.filter(x => !ids.has(x.nodeId));
-  page.flowStartingPoints = left;
-  log('✓ ลบลิงก์กดต่อจอแล้ว ' + links + ' ลิงก์ บน ' + nodes + ' ชิ้น · flow starting point ' + (starts.length - left.length) + ' จุด · จาก ' + screens.length + ' จอ');
-}
-
 /* ---------- เลือกสร้างทีละส่วนหรือทั้งหมดบนหน้า Maintainance (30 ต.ค. 2569 เจ้าของงานเลือก "ทุกอย่างอยู่ใน Figma") ----------
    parts: desktop (userflow + จอ desktop) · mobile · journey · storymap · usecase — เรียงตามลำดับนี้ ต่อใต้ของเดิมทุกส่วน */
 /* ตาราง scenario (เจ้าของงาน 2 พ.ย. 2569 "อยากให้ทำตาราง เขียนใน figma") — ช่วงงาน/ผู้ทำจากตารางภาพรวม (หัวข้อ 0) ของ userflow · บล็อก/จำนวนจอจาก GROUPS
@@ -4466,10 +4367,6 @@ figma.ui.onmessage = async (msg) => {
     if (msg.type === 'build-activity') await buildActivity();
     if (msg.type === 'export-shots') await exportShots('flow-maintainance', msg.scen, shotTitles());   // titles = เรื่องย่อย S1 เรียงตาม journey + เรื่องย่อย S2 (SPLIT_OF) ⇒ บอร์ด FigJam แยก section ราย A1 A2 … B1 B2 … (24–25 พ.ย. 2569)   // msg.scen = scenario ที่ติ๊ก (9 พ.ย. 2569 แยก export FigJam ราย S)
     if (msg.type === 'replace-selected') await replaceSelected();   // 13 พ.ย. 2569 แทนที่จอที่เลือกด้วยฉบับล่าสุด
-    if (msg.type === 'move-latest') await moveLatest();
-    if (msg.type === 'purge-cut') await purgeCut();
-    if (msg.type === 'archive-cut') await archiveCut();   // 10 พ.ย. 2569 ย้ายไปกรอบ ตัดออกแล้ว แทนการลบ   // 10 พ.ย. 2569 ลบจอบล็อก M N (S14 S15) และบล็อกว่างอื่น
-    if (msg.type === 'clear-proto') { const tp = await namedPage(PAGE_NAMES); await figma.setCurrentPageAsync(tp.page); await clearPrototype(tp.page); }
     if (msg.type === 'build-docs') await buildDocs({ parts: msg.parts });   // 30 ต.ค. 2569 ติ๊กเลือกส่วน / สร้างทั้งหมด   // 30 ต.ค. 2569 ส่งภาพจอบนหน้านี้ไป FigJam
     if (msg.type === 'audit-dup') await auditDuplicates();   // ตรวจจอซ้ำบนหน้านี้ (อ่านอย่างเดียว · 10 พ.ย. 2569)
     if (msg.type === 'check') { log('— เช็ค component (ไม่สร้างอะไร) —'); await resolveAll(NEEDED, true); log(deviceSetInfo()); }
