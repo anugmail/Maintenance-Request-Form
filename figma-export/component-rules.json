@@ -2939,15 +2939,15 @@
  "drawnShapes": {
   "id": "R106",
   "screens": "^MT / ",
-  "allowScreens": "^MT / (C\\.\\d+ · S4|W\\.\\d+ · S24) — ",
+  "allowScreens": "^MT / (C\\d*\\.\\d+ · S4|W\\d*\\.\\d+ · S24) — ",
   "containerRegex": "^VMS\\+ (head|alert|KPI|chart|note) · ",
   "mustHave": [
    {
-    "screens": "^MT / C\\.\\d+ · S4 — (?!ไฟล์|ยังไม่มีแผน)",
+    "screens": "^MT / C\\d*\\.\\d+ · S4 — (?!ไฟล์|ยังไม่มีแผน)",
     "frame": "VMS+ KPI · "
    },
    {
-    "screens": "^MT / C\\.\\d+ · S4 — (?!ไฟล์|ยังไม่มีแผน)",
+    "screens": "^MT / C\\d*\\.\\d+ · S4 — (?!ไฟล์|ยังไม่มีแผน)",
     "frame": "VMS+ chart · ",
     "desktopOnly": true
    },
