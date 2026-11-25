@@ -1575,7 +1575,7 @@ async function exportShots(dir, scen, titles) {   // scen = ['S1', 'S2'] ส่�
   /* 25 พ.ย. 2569 เจ้าของงาน "s4 figjam ไม่ตรง figma" · "เช็คให้หมด ไม่ให้เรียงแบบเก่า": หน้าเต็มแล้วจอชุดใหม่ไปลงหน้า <ชื่อหน้า>-2 -3 (roomyPage) แต่เดิมส่งเฉพาะหน้าที่เปิดอยู่
      ⇒ จอเรื่องย่อยไม่ถึง FigJam บอร์ดเลยใช้จอรหัสเก่า · ส่งจากหน้าที่เปิด + ทุกหน้าชื่อ PLUGIN.page / PLUGIN.page-<n> */
   const pre = (PLUGIN.page || '').toLowerCase(), sib = new RegExp('^' + pre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(-\\d+)?$');
-  const pages = [page].concat(pre ? figma.root.children.filter(p => p !== page && sib.test(p.name.trim().toLowerCase())) : []);
+  const pages = [page].concat(pre ? figma.root.children.filter(p => p !== page && sib.test(p.name.trim().toLowerCase().replace(/^[^a-z0-9ก-๙]+/, ''))) : []);
   for (const p of pages) if (p.loadAsync) await p.loadAsync();
   /* 5 พ.ย. 2569 เจ้าของงาน "export figjam อยากให้ออกมาเป็นแบบนี้ มี mobile มาด้วย … บอกว่าส่วนใหน desktop , mobile" ⇒ ส่งจอ mobile ด้วย (ชื่อเฟรมลงท้าย " · mobile") · device ใน manifest */
   const all = pages.flatMap(p => p.children.filter(n => n.type === 'FRAME' && n.name.indexOf(PLUGIN.prefix + ' / ') === 0 && n.name.indexOf(' · ตัดแล้ว') < 0));
