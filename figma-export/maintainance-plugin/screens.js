@@ -4082,6 +4082,36 @@ async function buildS1Journeys(o) {
   await buildSet(JG.map(g => [g.title, g.subs.flatMap(s => s.screens)]), JG, 'S1 แยกตาม journey', devOf(o), { flow: false });
 }
 
+/* ---------- S2 แยกเรื่องย่อย เรื่องละบล็อก (เจ้าของงาน 25 พ.ย. 2569 "plugin figma ที่แยก รายscen ที่ทำ ของ s1 ไปแล้ว อยากให้ไล่ทำของ S2 ต่อ") ----------
+   แบ่งตามทางเดิน J8 ของเอกสาร 40 (1 อนุมัติ · 2.1 ส่งกลับ · 3 สลับแท็บ) + ดูอะไหล่ · error และเงื่อนไขแยกเรื่องท้าย แบบ S1_SUBS
+   ตัวเลข = ลำดับจอในรายการ S2 ของ SCENARIOS (B.1–B.12) · รหัสเรื่องย่อย B1 B2 … ป้ายจอ B1.1 B1.2 … · จอเดียวกันอยู่ได้หลายเรื่อง */
+const S2_SUBS = [
+  ['อนุมัติแผน (เส้นหลัก)', [1, 2, 3, 4]],
+  ['ส่งกลับแก้ไข', [1, 2, 5, 7, 8]],
+  ['ดูอะไหล่ในแผนรายไตรมาส', [2, 9]],
+  ['ดูแผนในแท็บอนุมัติแล้วและส่งกลับแก้ไข', [1, 10, 11]],
+  ['ส่งกลับแก้ไขโดยไม่ระบุเหตุผล', [2, 5, 6]],
+  ['แผนไม่มีอะไหล่ที่ต้องเบิก', [12]]
+];
+const SPLIT_OF = { S2: S2_SUBS };
+function splitGroups(tag) {
+  const g = GROUPS.find(x => x.subs[0].tag === tag), list = g.subs[0].screens;
+  return SPLIT_OF[tag].map(([t, idx], k) => {
+    const code = g.code + (k + 1);
+    return { code, title: tag + ' ' + t, subs: [{ code, title: t, tag, screens: idx.map(i => list[i - 1]) }] };
+  });
+}
+async function buildSplit(tag, o) {
+  const JG = splitGroups(tag);
+  log(tag + ' แยกตามเรื่องย่อย: ' + JG.map(g => g.code + ' ' + countScreens(g.subs[0].screens) + ' จอ').join(' · '));
+  await buildSet(JG.map(g => [g.title, g.subs[0].screens]), JG, tag + ' แยกตามเรื่องย่อย', devOf(o), { flow: false });
+}
+function shotTitles() {
+  const s1 = S1_JOURNEYS.flatMap(([j, jt, parts]) => parts.filter(p => typeof p === 'number').map(p => ['A' + p, j + ' ' + jt + ' › ' + S1_SUBS[p - 1][0]]));
+  const rest = Object.keys(SPLIT_OF).flatMap(tag => splitGroups(tag).map(g => [g.code, g.subs[0].title]));
+  return Object.fromEntries(s1.concat(rest));
+}
+
 /* ---------- แทนที่จอที่เลือกด้วยฉบับล่าสุด (เจ้าของงาน 13 พ.ย. 2569 "เพิ่มปุ่มแทนที่จอที่เลือกในปลั๊กอินบำรุงรักษา") ----------
    แบบปุ่ม "อัปเดตจอที่เลือกเป็นฉบับ CF" ของปลั๊กอิน Overhaul: เลือกเฟรมจอ "MT / … · Sx — ชื่อจอ" บนหน้า แล้วกด → สร้างจอนั้นจากสคริปต์ปัจจุบันวางที่ตำแหน่งและลำดับ layer เดิม
    · จับคู่ด้วย scenario + ชื่อจอ (รหัสเปลี่ยนได้เมื่อแตกเรื่องย่อยใหม่) · ชื่อซ้ำหลายเรื่องย่อย = ใช้ตัวที่รหัสตรงก่อน · ชื่อจอไม่มีในชุดปัจจุบัน = ข้าม ไม่แตะ บอกใน log
@@ -4275,9 +4305,10 @@ figma.ui.onmessage = async (msg) => {
     if (msg.type === 'build-mobile') await buildMobile();
     if (msg.type === 'build-pick') await buildPick(o);
     if (msg.type === 'build-s1-journeys') await buildS1Journeys(o);   // 24 พ.ย. 2569 S1 แยกตาม journey เรื่องละบล็อก
+    if (msg.type === 'build-s2-subs') await buildSplit('S2', o);   // 25 พ.ย. 2569 S2 แยกตามเรื่องย่อย เรื่องละบล็อก
     if (msg.type === 'build-journey') await buildJourneyAll();
     if (msg.type === 'build-activity') await buildActivity();
-    if (msg.type === 'export-shots') await exportShots('flow-maintainance', msg.scen, Object.fromEntries(S1_JOURNEYS.flatMap(([j, jt, parts]) => parts.filter(p => typeof p === 'number').map(p => ['A' + p, j + ' ' + jt + ' › ' + S1_SUBS[p - 1][0]]))));   // titles = เรื่องย่อย S1 เรียงตาม journey เหมือนหน้า Figma ⇒ บอร์ด FigJam แยก section ราย A1 A2 … (24 พ.ย. 2569)   // msg.scen = scenario ที่ติ๊ก (9 พ.ย. 2569 แยก export FigJam ราย S)
+    if (msg.type === 'export-shots') await exportShots('flow-maintainance', msg.scen, shotTitles());   // titles = เรื่องย่อย S1 เรียงตาม journey + เรื่องย่อย S2 (SPLIT_OF) ⇒ บอร์ด FigJam แยก section ราย A1 A2 … B1 B2 … (24–25 พ.ย. 2569)   // msg.scen = scenario ที่ติ๊ก (9 พ.ย. 2569 แยก export FigJam ราย S)
     if (msg.type === 'replace-selected') await replaceSelected();   // 13 พ.ย. 2569 แทนที่จอที่เลือกด้วยฉบับล่าสุด
     if (msg.type === 'move-latest') await moveLatest();
     if (msg.type === 'purge-cut') await purgeCut();
