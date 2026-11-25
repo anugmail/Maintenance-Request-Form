@@ -121,6 +121,10 @@ async function build(spec, images) {
     if (oldPos) { y = oldPos.y; x0 = oldPos.x; post('วางแทนที่ตำแหน่งเดิม'); }
   }
   const built = [];
+  /* 25 พ.ย. 2569 เจ้าของงาน "ตอนสร้าง file figjam อยากให้ สร้าง section ของแต่ละ scenario แยกให้ด้วย และ group ให้ด้วย" + "ของทุก scenario ย่อยเลย"
+     spec.wrap = ชื่อ section ของ scenario (บอร์ดราย scenario) ⇒ section เรื่องย่อยทุกอันเข้าไปอยู่ใน section ของ scenario นั้น (ข้างในแต่ละเรื่องย่อย group ด้วย wrapScenario อยู่แล้ว)
+     เลื่อนจุดวางเข้าไป WRAP_PAD ก่อน ⇒ section ของ scenario อยู่ที่ตำแหน่งเดิมพอดีตอนแทนที่ */
+  if (spec.wrap) { x0 += WRAP_PAD; y += WRAP_PAD; }
 
   for (const sec of spec.sections) {
     if (sec.kind === 'diagram') {
@@ -228,9 +232,24 @@ async function build(spec, images) {
     post('✓ ' + sec.name + ' (' + sec.cols.length + ' หน้าจอ)');
   }
 
+  if (spec.wrap && built.length) {
+    step('รวม section ของ scenario "' + spec.wrap + '"');
+    const minX = Math.min(...built.map(n => n.x)), minY = Math.min(...built.map(n => n.y));
+    const maxX = Math.max(...built.map(n => n.x + n.width)), maxY = Math.max(...built.map(n => n.y + n.height));
+    const outer = figma.createSection();
+    outer.name = spec.wrap;
+    outer.fills = [{ type: 'SOLID', color: WRAP_FILL }];
+    outer.x = minX - WRAP_PAD; outer.y = minY - WRAP_PAD;
+    outer.resizeWithoutConstraints(maxX - minX + 2 * WRAP_PAD, maxY - minY + 2 * WRAP_PAD);
+    for (const n of built) { const ax = n.x, ay = n.y; outer.appendChild(n); n.x = ax - outer.x; n.y = ay - outer.y; }
+    await addSectionTitle(outer, spec.wrap, font);
+    built.splice(0, built.length, outer);
+    post('✓ section ของ scenario "' + spec.wrap + '" รวม ' + outer.children.filter(n => n.type === 'SECTION').length + ' เรื่องย่อย');
+  }
   figma.viewport.scrollAndZoomIntoView(built.length ? built : figma.currentPage.children);
   return made;
 }
+const WRAP_PAD = 80, WRAP_FILL = { r: 0.957, g: 0.965, b: 0.973 };
 
 /* หัวข้อภาษาไทยในแต่ละ section (5 พ.ย. 2569 เจ้าของงาน ภาพหัว section สระลอยเพี้ยน)
    ป้ายชื่อ section FigJam วาดด้วยฟอนต์ของโปรแกรม ปลั๊กอินเลือกไม่ได้ ⇒ ใส่ TextNode ฟอนต์ไทยตัวใหญ่ไว้บนสุดของ section

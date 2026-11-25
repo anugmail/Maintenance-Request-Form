@@ -181,8 +181,16 @@ const ok = (m) => console.log('✓ ' + m);
   const wantLabels = spec.sections.reduce((a, s) => a + (s.cols || []).length, 0)
     + diagSecs.reduce((a, s) => a + s.diagram.clusters.length + (s.diagram.phases || []).length, 0)
     + docSecs.reduce((a, s) => a + s.blocks.filter(b => b.kind !== 'table').length, 0)
-    + spec.sections.length;   // + หัวข้อภาษาไทยในแต่ละ section (5 พ.ย. 2569)
-  const secs = page.children.filter(n => n.type === 'SECTION' && spec.sections.some(x => x.name === n.name));
+    + spec.sections.length   // + หัวข้อภาษาไทยในแต่ละ section (5 พ.ย. 2569)
+    + (spec.wrap ? 1 : 0);   // + หัวข้อของ section scenario (25 พ.ย. 2569)
+  const secs = deep(page).filter(n => n.type === 'SECTION' && spec.sections.some(x => x.name === n.name));   // 25 พ.ย. 2569 spec.wrap: section เรื่องย่อยอยู่ใน section ของ scenario
+  if (spec.wrap) {
+    const outer = page.children.filter(n => n.type === 'SECTION' && n.name === spec.wrap);
+    const inside = outer[0] ? outer[0].children.filter(n => n.type === 'SECTION' && spec.sections.some(x => x.name === n.name)) : [];
+    const head = outer[0] && outer[0].children.find(c => c.type === 'TEXT' && c.name === 'หัวข้อ / ' + spec.wrap);
+    outer.length === 1 && inside.length === spec.sections.length && head && page.children.every(n => !(n.type === 'SECTION' && spec.sections.some(x => x.name === n.name)))
+      ? ok('section ของ scenario "' + spec.wrap + '" ครอบเรื่องย่อยครบ ' + inside.length + ' section มีหัวข้อ') : fail('section ของ scenario ไม่ครบ: ชั้นนอก ' + outer.length + ' · ข้างใน ' + inside.length + '/' + spec.sections.length);
+  }
   const top = (s) => (s.children.length === 1 && s.children[0].type === 'GROUP') ? s.children[0] : s;   // section ที่รวบเป็น group เดียวแล้ว
   const titled = secs.filter(s => { const box = top(s); const t = box.children.find(c => c.type === 'TEXT' && c.name === 'หัวข้อ / ' + s.name);
     return t && t.characters === s.name && box.children.every(c => c === t || c.type === 'CONNECTOR' || c.y >= t.y + 56); });
@@ -278,7 +286,7 @@ const ok = (m) => console.log('✓ ' + m);
 
   // section ต้องครอบลูกทุกตัว (spot check ทุก section)
   let overflow = 0;
-  page.children.filter(n => n.type === 'SECTION').forEach(s => {
+  deep(page).filter(n => n.type === 'SECTION').forEach(s => {
     s.children.forEach(c => {
       if (c.x + c.width > s.width + 0.1 || c.y + c.height > s.height + 0.1) overflow++;
     });
@@ -305,7 +313,7 @@ const ok = (m) => console.log('✓ ' + m);
     const ofSet = (suf) => page.children.filter(n => n.type === 'SECTION' && n.name.indexOf(spec.replace.prefix) === 0 && n.name.slice(-suf.length) === suf);
     const first = ofSet(spec.replace.suffix), fx = Math.min(...first.map(n => n.x)), fy = Math.min(...first.map(n => n.y)), fr = Math.max(...first.map(n => n.x + n.width));
     const suf2 = ' · S999 · ทดสอบวางขวา';
-    const spec2 = Object.assign({}, spec, { replace: { prefix: spec.replace.prefix, suffix: suf2 }, sections: spec.sections.slice(0, 1).map(x => Object.assign({}, x, { name: x.name.slice(0, -spec.replace.suffix.length) + suf2 })) });
+    const spec2 = Object.assign({}, spec, { replace: { prefix: spec.replace.prefix, suffix: suf2 }, wrap: spec.wrap ? spec.replace.prefix + suf2.slice(3) : undefined, sections: spec.sections.slice(0, 1).map(x => Object.assign({}, x, { name: x.name.slice(0, -spec.replace.suffix.length) + suf2 })) });
     await figma.ui.onmessage({ type: 'build', spec: spec2, images });
     const second = ofSet(suf2);
     second.length === 1 && second[0].x >= fr && second[0].y === fy
