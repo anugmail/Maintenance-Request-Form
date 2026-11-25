@@ -150,13 +150,13 @@ const ok = (m) => console.log('✓ ' + m);
   /* MEDIA: spec ที่มีรูป → เก็บกวาดรูปค้าง · spec ผังล้วน → ห้ามแตะ (เป็นรูปที่คนวางเองบนบอร์ด) */
   const hasImages = spec.sections.some(s => Array.isArray(s.cols));
   const nMedia = page.children.filter(n => n.type === 'MEDIA').length;
-  if (spec.anchor === 'below') {
+  if (spec.anchor === 'below' || spec.anchor === 'right') {
     nMedia === 3 ? ok('anchor below — ไม่แตะ MEDIA ของคนอื่น (เหลือ 3)') : fail('anchor below แต่ลบ MEDIA ไป ' + (3 - nMedia));
     page.children.indexOf(foreignConn) >= 0 ? ok('anchor below — ลูกศรของ flow อื่นยังอยู่') : fail('anchor below ลบลูกศรของ flow อื่น');
   } else if (hasImages) nMedia === 0 ? ok('MEDIA เร่ร่อนถูกเก็บกวาด') : fail('MEDIA ค้าง');
   else nMedia === 3 ? ok('ผังล้วน — ไม่แตะ MEDIA ของคนอื่น (เหลือ 3)') : fail('ผังล้วนแต่ลบ MEDIA ไป ' + (3 - nMedia));
 
-  if (spec.anchor === 'below') {
+  if (spec.anchor === 'below' || spec.anchor === 'right') {
     const secs = page.children.filter(n => n.type === 'SECTION');
     secs.every(s => s.y >= 1900 + 100 && s.x === -500)
       ? ok('anchor below — วางใต้ของเดิม ชิดซ้ายเท่าของเดิม') : fail('anchor below วางทับของเดิม');
@@ -299,6 +299,22 @@ const ok = (m) => console.log('✓ ' + m);
   page.children.length === count1
     ? ok('รันซ้ำไม่ซ้อน (top-level ' + count1 + ' ชิ้น)')
     : fail('รันซ้ำงอกจาก ' + count1 + ' เป็น ' + page.children.length);
+
+  /* anchor 'right' (25 พ.ย. 2569 บอร์ดราย scenario เรียงต่อไปทางขวา): scenario อื่นของชุดเดียวกันต้องวางขวาของคอลัมน์เดิม ชิดบนเท่ากัน · รันซ้ำ scenario แรกยังอยู่ที่เดิม */
+  if (spec.anchor === 'right' && spec.replace) {
+    const ofSet = (suf) => page.children.filter(n => n.type === 'SECTION' && n.name.indexOf(spec.replace.prefix) === 0 && n.name.slice(-suf.length) === suf);
+    const first = ofSet(spec.replace.suffix), fx = Math.min(...first.map(n => n.x)), fy = Math.min(...first.map(n => n.y)), fr = Math.max(...first.map(n => n.x + n.width));
+    const suf2 = ' · S999 · ทดสอบวางขวา';
+    const spec2 = Object.assign({}, spec, { replace: { prefix: spec.replace.prefix, suffix: suf2 }, sections: spec.sections.slice(0, 1).map(x => Object.assign({}, x, { name: x.name.slice(0, -spec.replace.suffix.length) + suf2 })) });
+    await figma.ui.onmessage({ type: 'build', spec: spec2, images });
+    const second = ofSet(suf2);
+    second.length === 1 && second[0].x >= fr && second[0].y === fy
+      ? ok('anchor right — scenario ถัดไปวางขวาของคอลัมน์เดิม ชิดบนเท่ากัน') : fail('anchor right วางผิดที่ ' + JSON.stringify(second.map(n => [n.x, n.y])) + ' คอลัมน์เดิมขวาสุด ' + fr + ' บน ' + fy);
+    await figma.ui.onmessage({ type: 'build', spec, images });
+    const again = ofSet(spec.replace.suffix);
+    Math.min(...again.map(n => n.x)) === fx && Math.min(...again.map(n => n.y)) === fy
+      ? ok('anchor right — สร้างซ้ำ scenario เดิมวางที่เดิม') : fail('anchor right สร้างซ้ำแล้วย้ายที่');
+  }
 
   console.log(process.exitCode ? '\nมีข้อผิดพลาด' : '\nผ่านทุกข้อ');
 })();

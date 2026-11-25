@@ -57,7 +57,7 @@ async function build(spec, images) {
      ถ้าล้างทุกครั้ง แค่รันผังล้วนก็ลบรูปของเขาทิ้ง (เจอ 5 ต.ค. 2569 ก่อนรันจริง) */
   const hasImages = spec.sections.some(s => Array.isArray(s.cols));
   let cleaned = 0, oldPos = null;
-  if (spec.anchor === 'below') {
+  if (spec.anchor === 'below' || spec.anchor === 'right') {
     /* โหมดวางต่อใต้ของเดิม = หน้านี้มีงานคนอื่นอยู่ (19 ต.ค. 2569 — ชุด Overhaul v2 ลงหน้าที่มีข้อมูลแล้ว)
        ⇒ ลบเฉพาะของชุดนี้เอง: section ชื่อเดียวกับใน spec + ลูกศรที่ปลายข้างใดข้างหนึ่งต่อกับของใน section นั้น
        ไม่แตะ MEDIA · ลูกศร flow อื่น · shape ระดับบนสุดของคนอื่น */
@@ -107,6 +107,17 @@ async function build(spec, images) {
       y = Math.max(...rest.map(n => n.y + n.height)) + 400;
       x0 = Math.min(...rest.map(n => n.x));
     }
+    if (oldPos) { y = oldPos.y; x0 = oldPos.x; post('วางแทนที่ตำแหน่งเดิม'); }
+  }
+  /* 25 พ.ย. 2569 เจ้าของงาน "อยากให้บอร์ด figjam เรียงต่อ scenario ไปทางขวา" ⇒ anchor: 'right' (บอร์ดราย scenario)
+     1 scenario = 1 คอลัมน์ (เรื่องย่อยเรียงลงในคอลัมน์) · scenario ใหม่วางขวาของคอลัมน์ขวาสุดของชุดเดียวกัน (section ชื่อขึ้นต้น replace.prefix) ชิดบนแถวเดียวกัน
+     ยังไม่มีชุดนี้บนบอร์ด = วางใต้ของที่มีอยู่ ชิดซ้าย · scenario ที่มีอยู่แล้ว = แทนที่ตำแหน่งเดิม */
+  if (spec.anchor === 'right') {
+    const rest = figma.currentPage.children;
+    const pre = spec.replace && spec.replace.prefix;
+    const row = pre ? rest.filter(n => n.type === 'SECTION' && n.name.indexOf(pre) === 0) : [];
+    if (row.length) { x0 = Math.max(...row.map(n => n.x + n.width)) + 800; y = Math.min(...row.map(n => n.y)); }
+    else if (rest.length) { y = Math.max(...rest.map(n => n.y + n.height)) + 400; x0 = Math.min(...rest.map(n => n.x)); }
     if (oldPos) { y = oldPos.y; x0 = oldPos.x; post('วางแทนที่ตำแหน่งเดิม'); }
   }
   const built = [];
