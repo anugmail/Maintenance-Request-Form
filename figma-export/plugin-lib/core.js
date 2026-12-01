@@ -554,7 +554,7 @@ function tblComposed(cols, rows) {   // cols: [หัว, กว้าง, Style
       if (st === 'Multiple badges') fillPills(cell, v.pills);
       else if (st === 'Badge') { const p = find(cell, 'Pill outline'); if (p) setProps(p, { Color: v.pill[1], Text: v.pill[0] }); }
       else if (st === 'Action icons') {
-        const ic = v.menu ? ['more_horiz-20-400-round'] : v.icons;
+        const ic = v.menu ? (v.lead || []).concat(['more_horiz-20-400-round']) : v.icons;   // v.lead = ไอคอนนำหน้าปุ่ม … ในช่องเดียวกัน (30 พ.ย. 2569 เบิกอะไหล่ของฟอร์มแผนบำรุงรักษา)
         setProps(cell, { View: ic.length > 0, Edit: ic.length > 1, Print: false, Delete: false });
         const bs = cell.findAll(n => n.name === 'Tertiary button');
         ic.forEach((name, i) => { if (bs[i]) setProps(bs[i], { 'Leading icon swap': icon(name) }); });
@@ -577,7 +577,7 @@ function fillCell(cell, v, style, alt) {
   if (st === 'Multiple badges') fillPills(cell, v.pills);
   else if (st === 'Badge') { const p = find(cell, 'Pill outline'); if (p) setProps(p, { Color: v.pill[1], Text: v.pill[0] }); }
   else if (st === 'Action icons') {
-    const ic = v.menu ? ['more_horiz-20-400-round'] : v.icons;
+    const ic = v.menu ? (v.lead || []).concat(['more_horiz-20-400-round']) : v.icons;   // v.lead = ไอคอนนำหน้าปุ่ม … ในช่องเดียวกัน (30 พ.ย. 2569 เบิกอะไหล่ของฟอร์มแผนบำรุงรักษา)
     setProps(cell, { View: ic.length > 0, Edit: ic.length > 1, Print: false, Delete: false });
     const bs = cell.findAll(n => n.name === 'Tertiary button');
     ic.forEach((name, i) => { if (bs[i]) setProps(bs[i], { 'Leading icon swap': icon(name) }); });
@@ -926,7 +926,7 @@ async function tableHeader(o) {
   if (o.addLast && o.add) more.push({ text: o.add, icon: 'add-24-300-round', disabled: !!o.addDisabled });   // 20 พ.ย. 2569 o.addLast = ปุ่มเพิ่มอยู่ท้ายปุ่มรอง (ลำดับแบบเว็บ PlanForm: กำหนดอะไหล่ → ย้าย/จัดเข้าไตรมาส → เพิ่มยานพาหนะ)
   const addFirst = o.addLast ? null : o.add;
   if (acts) { let first = true; for (const b of acts.children) {
-    if (b.name === 'Secondary button' && first && o.addLast) { first = false; const m = more.shift(); const p = find(b, 'Pill outline'); if (p) p.visible = false;
+    if (b.name === 'Secondary button' && first && o.addLast && !o.withFilter) { first = false; const m = more.shift(); const p = find(b, 'Pill outline'); if (p) p.visible = false;
       if (m) setProps(b, { Text: m.text, 'Leading icon': !!m.icon, 'Trailing icon': false, State: m.disabled ? 'Disabled' : 'Default' }), m.icon && setProps(b, { 'Leading icon swap': icon(m.icon) }); else b.visible = false; }
     else if (b.name === 'Secondary button' && first && addFirst) { first = false; setProps(b, { Text: o.add, 'Leading icon': true, 'Trailing icon': false, 'Leading icon swap': icon('add-24-300-round') }); const p = find(b, 'Pill outline'); if (p) p.visible = false; }   // o.add = ปุ่มเพิ่มแทนตัวกรอง (ฟอร์มแผนแท็บไตรมาส 12 พ.ย. 2569)
     else if (b.name === 'Secondary button' && first && o.noFilter) { first = false; b.visible = false; }
