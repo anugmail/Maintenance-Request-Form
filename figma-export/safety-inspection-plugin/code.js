@@ -1,4 +1,4 @@
-/* ⚠ ไฟล์นี้ประกอบอัตโนมัติจาก plugin-lib/core.js + safety-inspection-plugin/screens.js ด้วย build-plugin.js — แก้ที่ต้นทางแล้วรัน  node figma-export/build-plugin.js safety-inspection-plugin  (2026-11-30) */
+/* ⚠ ไฟล์นี้ประกอบอัตโนมัติจาก plugin-lib/core.js + safety-inspection-plugin/screens.js ด้วย build-plugin.js — แก้ที่ต้นทางแล้วรัน  node figma-export/build-plugin.js safety-inspection-plugin  (2026-12-01) */
 
 /* ============================================================================
    plugin-lib/core.js — โค้ดส่วนกลางของปลั๊กอินสร้างจอจาก component จริง (แยกจาก overhaul2-plugin 20 ต.ค. 2569)
@@ -2247,15 +2247,16 @@ async function planForm(name, o) {
 }
 /* หน้าต่างเพิ่มยานพาหนะ (VehiclePicker ของเว็บ) — ติ๊กเลือก · ตัวกรอง 4 ช่อง · คันที่อยู่ในแผนอื่นเลือกไม่ได้ */
 const PICK_COLS = [['ทะเบียน', 260], ['สังกัด', 160], ['ประเภทยานพาหนะ', 0], ['วาระ', 130], ['ครบกำหนดตรวจ', 170]];
-/* ตัวกรองที่ 5 มีแผนแล้ว/ยังไม่มีแผน (เว็บ 2178c85) · o.trip = เลือกเข้าแผนเดินทาง: "แผนเดินทาง" ยังไม่มีแผนเดินทาง/มีแผนเดินทางแล้ว · คันในแผนเดินทางอื่นแสดงแต่เลือกไม่ได้ */
+/* ตัวกรองที่ 5 มีแผนแล้ว/ยังไม่มีแผน (เว็บ 2178c85) · o.trip = เลือกเข้าแผนเดินทาง: แสดงเฉพาะคันที่ยังไม่อยู่ในแผนเดินทาง ไม่มีตัวกรองนี้ (ผู้ใช้ 1 ธ.ค. 2569) */
 async function vehiclePicker(scr, o) {
-  const pool = o.pool || ['v01', 'v03', 'v04', 'v05', 'v17', 'v09', 'v22', 'v24'], ticked = o.ticked || [], taken = o.taken || { v17: 'MRZ7000010', v09: 'MRZ7000008', v24: 'MRZ7000012' };
-  const rows = pool.map(id => { const v = V[id]; return [{ check: !taken[id] && ticked.indexOf(id) >= 0, text: v[0], sub: taken[id] ? (o.trip ? 'อยู่ในแผนเดินทาง ' + taken[id] + ' เลือกไม่ได้' : 'อยู่ในแผน ' + taken[id] + ' ที่ยังไม่ปิด เลือกไม่ได้') : v[1], disabled: !!taken[id] },
+  const pool = o.pool || ['v01', 'v03', 'v04', 'v05', 'v17', 'v09', 'v22', 'v24'], ticked = o.ticked || [], taken = o.taken || o.trip && {} || { v17: 'MRZ7000010', v09: 'MRZ7000008', v24: 'MRZ7000012' };
+  const rows = pool.map(id => { const v = V[id]; return [{ check: !taken[id] && ticked.indexOf(id) >= 0, text: v[0], sub: taken[id] ? 'อยู่ในแผน ' + taken[id] + ' ที่ยังไม่ปิด เลือกไม่ได้' : v[1], disabled: !!taken[id] },
     v[3], v[2], v[7] + ' เดือน', { text: v[6], sub: id === 'v01' ? 'เกินกำหนด 21 วัน' : 'ครบกำหนดในระยะสัญญา' }]; });
+  if (!pool.length) return popupModal(scr, { title: 'เพิ่มยานพาหนะเข้าแผนเดินทาง', sub: o.sub, w: 1140, body: [await dataEmpty('ไม่มียานพาหนะที่เพิ่มเข้าแผนเดินทางได้', 'ยานพาหนะที่กำหนดค่าจ้างแล้วอยู่ในแผนเดินทางครบทุกคัน')], ok: 'เพิ่ม 0 คันเข้าแผนเดินทาง', okOff: true });
   const body = [await tableHeader({ placeholder: 'ค้นหาทะเบียน, รหัส, สังกัด', chips: o.chips, filterCount: o.chips ? o.chips.length : 0 })];
   if (o.filter && !MOB) body.push(col('Filter panel', [row('Row', [multiDropdown('สังกัด', [], { placeholder: 'ทั้งหมด', optional: true }), multiDropdown('ครบกำหนดตรวจ', o.filter, { placeholder: 'ทั้งหมด', optional: true })]),
     row('Row', [multiDropdown('วาระ', [], { placeholder: 'ทั้งหมด', optional: true }), multiDropdown('ประเภทยานพาหนะ', [], { placeholder: 'ทั้งหมด', optional: true })]),
-    row('Row', [multiDropdown(o.trip ? 'แผนเดินทาง' : 'แผน ปจ.2', o.planFilter || [], { placeholder: 'ทั้งหมด', optional: true })]),
+    o.trip ? null : row('Row', [multiDropdown('แผน ปจ.2', o.planFilter || [], { placeholder: 'ทั้งหมด', optional: true })]),
     btnRow([['Tertiary button', 'ล้างตัวกรอง'], ['Secondary button', 'ยกเลิก'], ['Primary button', 'ตกลง']])], 20));
   const t = await tblShort(PICK_COLS, rows, { pagination: { shown: rows.length, total: o.total || 62 } }); headCheck(t, rows); body.push(t);
   const n = ticked.filter(i => !taken[i]).length;
@@ -2433,7 +2434,7 @@ async function tripForm(name, o) {
     overlay(scr, dp, 0, 0);
     pin(() => { const sb = scr.absoluteBoundingBox, ab = work.absoluteBoundingBox; dp.x = Math.min(ab.x - sb.x, VW() - dp.width - 24); dp.y = ab.y - sb.y + ab.height + 4; });
   }
-  if (o.picker) await vehiclePicker(scr, Object.assign({ trip: true, sub: 'แสดงยานพาหนะในแผนนี้ · 1 คันอยู่ในแผนเดินทางอื่นแล้ว เลือกไม่ได้', pool: ['v17', 'v18', 'v19', 'v20', 'v23'], taken: { v23: T2.name }, total: 5 }, o.picker));
+  if (o.picker) await vehiclePicker(scr, Object.assign({ trip: true, sub: 'แสดงยานพาหนะในแผนนี้ที่ยังไม่อยู่ในแผนเดินทาง', pool: ['v17', 'v18', 'v19', 'v20'], total: 4 }, o.picker));
   if (o.carEdit) await formModal(scr, { title: 'แก้ไขยานพาหนะในแผนเดินทาง · ' + V[o.carEdit][0], sub: 'ค่าเริ่มต้น: สำนักงาน ' + V[o.carEdit][3] + ' · ' + ADMIN[V[o.carEdit][3]][0],
     fields: [{ pair: [{ label: 'เบอร์ติดต่อ', value: ADMIN[V[o.carEdit][3]][1] }, { label: 'ผู้ดูแลยานพาหนะ', value: ADMIN[V[o.carEdit][3]][0] }] }, { label: 'สถานที่ตรวจ', value: 'สำนักงาน ' + V[o.carEdit][3] }, { label: 'วันดำเนินการ', value: v.d1 + ' – ' + v.d2 }], ok: 'บันทึก' });
   if (o.leave) await confirm(scr, { danger: true, title: 'ยืนยันการออกจากหน้านี้', sub: 'ข้อมูลที่กรอกไว้จะไม่ถูกบันทึก', cancel: 'อยู่ต่อ', ok: 'ออกจากหน้านี้' });
@@ -2816,7 +2817,7 @@ const SCENARIOS = [
     ['ฟอร์มว่าง', () => tripForm('S6 ฟอร์มว่าง', { plan: PLANS[2], values: {} })],
     ['ปฏิทินช่วงวันที่ดำเนินการ', () => tripForm('S6 ช่วงวันที่ดำเนินการ', { plan: PLANS[2], values: { name: 'ตรวจ ปจ.2 ชลบุรีและอุดรธานี' }, dateOpen: true })],
     ['หน้าต่างเพิ่มยานพาหนะ', () => tripForm('S6 เพิ่มยานพาหนะ', { values: { name: TRIP_FILLED.name, d1: TRIP_FILLED.d1, d2: TRIP_FILLED.d2 }, picker: { ticked: ['v17', 'v18', 'v19'] } })],
-    ['ตัวกรองมีแผนเดินทางแล้ว', () => tripForm('S6 ตัวกรองแผนเดินทาง', { values: { name: TRIP_FILLED.name, d1: TRIP_FILLED.d1, d2: TRIP_FILLED.d2 }, picker: { ticked: [], filter: [], planFilter: ['มีแผนเดินทางแล้ว'], pool: ['v23'], total: 1 } })],
+    ['ทุกคันอยู่ในแผนเดินทางแล้ว (แก้ไขแผนเดินทาง)', () => tripForm('S6 ไม่มีคันให้เพิ่ม', { trip: T1, values: { name: T1.name, d1: T1.d1, d2: T1.d2, cars: T1.cars, costs: T1.costs }, picker: { ticked: [], pool: [], total: 0 } })],
     ['แก้ไขยานพาหนะรายคัน', () => tripForm('S6 แก้ไขรายคัน', { values: TRIP_FILLED, carEdit: 'v17' })],
     ['กรอกครบ', () => tripForm('S6 กรอกครบ', { values: TRIP_FILLED })],
     ['ส่งอนุมัติสำเร็จ', async () => { const s = await planDetail('S6 ส่งสำเร็จ', { plan: PLANS[2], trips: [T3] }); notify(s, 'สร้างแผนเดินทางและส่งให้หัวหน้า กบค. อนุมัติแล้ว'); return s; }]]],
