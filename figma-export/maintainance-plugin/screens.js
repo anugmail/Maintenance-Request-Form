@@ -1610,8 +1610,8 @@ async function tripCarModal(scr, o) {   // o.cars = รายการรถแ�
    o.title · o.sub · o.w (กว้าง ค่าเริ่ม 640) · o.body (node เนื้อหา) · o.ok (ปุ่มหลัก) · o.okOff = ปุ่มหลักกดไม่ได้ · 3 พ.ย. 2569 แยกจาก tripCarModal ให้ S10 ใช้ด้วย */
 async function popupModal(scr, o) {
   if (MOB) {
-    const r = await sheet(scr, { title: o.title, content: o.body, ok: o.ok, cancel: 'ยกเลิก' });
-    const pb = find(r.sh, 'Primary button'); if (pb && o.okOff) setProps(pb, { State: 'Disabled' });
+    const r = await sheet(scr, { title: o.title, content: o.body, ok: o.ok, cancel: o.cancel || 'ยกเลิก' });
+    const pb = find(r.sh, 'Primary button'); if (pb && o.ok === null) pb.visible = false; if (pb && o.okOff) setProps(pb, { State: 'Disabled' });
     return r;
   }
   overlay(scr, inst('Background overlay'), 0, 0).resize(VW(), VH());
@@ -1627,8 +1627,9 @@ async function popupModal(scr, o) {
   add(m, ft, 'h');
   // ปุ่มของ Modal footer อยู่ใน Actions > "Primary and secondary actions" (แบบ formModal ใน core · 5 พ.ย. 2569) — เดิมกรองแค่ลูกของ Actions ปุ่มหลักจึงค้างคำของไลบรารี
   ft.findAll(b => b.type === 'INSTANCE' && /button/.test(b.name) && b.parent && (b.parent.name === 'Actions' || b.parent.name === 'Primary and secondary actions')).forEach(b => {
-    if (b.name === 'Primary button') setProps(b, { Text: o.ok, 'Leading icon': false, 'Trailing icon': false, State: o.okOff ? 'Disabled' : 'Default' });
-    else if (b.name === 'Secondary button') setProps(b, { Text: 'ยกเลิก', 'Leading icon': false, 'Trailing icon': false });
+    if (b.name === 'Primary button' && o.ok === null) b.visible = false;
+    else if (b.name === 'Primary button') setProps(b, { Text: o.ok, 'Leading icon': false, 'Trailing icon': false, State: o.okOff ? 'Disabled' : 'Default' });
+    else if (b.name === 'Secondary button') setProps(b, { Text: o.cancel || 'ยกเลิก', 'Leading icon': false, 'Trailing icon': false });
     else b.visible = false;
   });
   m.x = (VW() - m.width) / 2; m.y = Math.max(40, (VH() - m.height) / 2);
@@ -2464,10 +2465,10 @@ const MA_WITHIN_OPTS = ['ทั้งหมด', 'เลยกำหนดแล
 /* หน้ารายละเอียดยานพาหนะ 5 แท็บ (10 พ.ย. 2569 · R90) ปรับ 12 พ.ย. 2569 ตามต้นแบบเว็บที่เจ้าของงานรีวิวแล้ว (maintenance-utility-vehicle f6f5e0d · BACKLOG ข้อ 83 84 85 · R107 §5.45)
    เจ้าของงาน 12 พ.ย. 2569 _"tab นี้ มีเพิ่ม โดยแบ่ง ประวัติการบำรุงรักษาเครื่องจักร ประวัติการบำรุงรักษาเครื่องยนต์ ประวัติการซ่อมบำรุงจะแสดงทั้งการซ่อมและบำรุง ตัดtab การรับประกัน
    เดี๋ยวจะเอาข้อมูลไปใส่ในข้อมูลรถ และ tab overhaul ก็เอาออก ให้เป็นส่วนหนึ่งของประวัติการซ่อมบำรุง โดยมีแทกว่าเป็นการ overhaul ถ้าการซ่อมนั้นผ่านการ overhaul มา"_
-   ⇒ Tabs 5 ช่อง ข้อมูลยานพาหนะ · ตารางบำรุงรักษา · ประวัติการบำรุงรักษาเครื่องจักร · ประวัติการบำรุงรักษาเครื่องยนต์ · ประวัติการซ่อมบำรุง (ไม่มีแท็บการรับประกัน · Overhaul)
+   ⇒ 7 แท็บ (1 ธ.ค. 2569 R130 รวมกับหน้าข้อมูลยานพาหนะของต้นแบบ Safety Inspection เพิ่ม ข้อมูลการเดินทาง · การเติมเชื้อเพลิง) ข้อมูลยานพาหนะ · ตารางบำรุงรักษา · ประวัติการบำรุงรักษาเครื่องจักร · ประวัติการบำรุงรักษาเครื่องยนต์ · ประวัติการซ่อมบำรุง (ไม่มีแท็บการรับประกัน · Overhaul)
    ตาม `Tabs` `Tab item` ของไฟล์ Component + เฟรม "Vehicle info" (Vehicle detail) หน้า 5.2 Vehicle Management ของ UI Release#2 · ดูอย่างเดียว ยกเว้นเครื่องมือกลของ กบค. */
 const MA_CAR = 5;   // แถวใน MA_ROWS = 82-1145 (TRIP_CARS[1]) ใกล้ครบรอบเปลี่ยนน้ำมันไฮดรอลิก
-const MA_VTABS = ['ข้อมูลยานพาหนะ', 'ตารางบำรุงรักษา', 'ประวัติการบำรุงรักษาเครื่องจักร', 'ประวัติการบำรุงรักษาเครื่องยนต์', 'ประวัติการซ่อมบำรุง'];   // = TAB_TITLES ของเว็บ (_lib/tabs.ts)
+const MA_VTABS = ['ข้อมูลยานพาหนะ', 'ข้อมูลการเดินทาง', 'การเติมเชื้อเพลิง', 'ตารางบำรุงรักษา', 'ประวัติการบำรุงรักษาเครื่องจักร', 'ประวัติการบำรุงรักษาเครื่องยนต์', 'ประวัติการซ่อมบำรุง'];   // = TAB_TITLES ของเว็บ (_lib/tabs.ts)
 const MA_NEXT_COLS = [['รายการ', 0, 'Lead text'], ['ครั้งล่าสุด', 220], ['รอบ', 220], ['ครบกำหนด', 320]];
 const maNextRows = (r) => { const d = maDues(r), last = [r[1], r[3], r[4], maKey(r[5]) > maKey(r[4]) ? r[5] + ' · ผล ' + r[6] : r[4], r[7]];
   return MA_ITEMS.map((t, i) => [t, last[i], MA_CYCLE[i], d[i] ? Object.assign({ text: d[i][0] }, toneOf(d[i][1])) : { text: 'ปีนี้ครบรอบเปลี่ยนน้ำมัน ไม่ต้องเก็บตัวอย่าง' }]); };
@@ -2504,22 +2505,45 @@ const VI_SIDE = { '81-2210': '04', '80-4458': '06' }, VI_EQUIP = ['04', '07', '0
 const viSide = (c) => VI_SIDE[viId(c[0])] || (/กระเช้า|เครน|สว่าน|หัวจับเสา/.test(c[1]) ? '09' : '06');
 const viMachine = (model) => { const [vehicle, rest] = model.split(' + '), mm = machineOf([0, model]); if (mm) return { vehicle, brand: mm[0], model: mm[1] }; const m = rest && rest.match(/^\S*[฀-๿]\S*\s+([A-Za-z][\w.-]*)\s+(.+)$/); return { vehicle, brand: m ? m[1] : '-', model: m ? m[2] : (rest || '-') }; };
 const viMonths = (k) => { const t = (MA_TODAY[2] - 543) * 12 + MA_TODAY[1] - 1 + k; return viPad(MA_TODAY[0], 2) + '/' + viPad(t % 12 + 1, 2) + '/' + (Math.floor(t / 12) + 543); };   // addMonths(TODAY, k) ของเว็บ
+/* 1 ธ.ค. 2569 (R130) ช่องที่เพิ่มให้ครบแบบหน้าข้อมูลยานพาหนะของ Safety Inspection · แท็บข้อมูลการเดินทาง การเติมเชื้อเพลิง · การแจ้งเตือนล่วงหน้า รอบการบำรุงรักษา — ค่าชุดเดียวกับเว็บ src/lib/mock/vehicleInfo.ts */
+const VI_BODY = { 'Isuzu FRR': [4, 5193, 4200, 6000], 'Isuzu FTR': [6, 7790, 6500, 8500], 'Hino FC': [4, 5123, 4600, 6400], 'Hino FG': [6, 7684, 6800, 8200], 'Hino FM': [6, 8866, 9500, 15500] };
+const viAddDays = (s, k) => { const [d, m, y] = s.split('/').map(Number), t = new Date(Date.UTC(y - 543, m - 1, d + k)); return viPad(t.getUTCDate(), 2) + '/' + viPad(t.getUTCMonth() + 1, 2) + '/' + (t.getUTCFullYear() + 543); };
+const viToday = (k) => viAddDays(viPad(MA_TODAY[0], 2) + '/' + viPad(MA_TODAY[1], 2) + '/' + MA_TODAY[2], k);
+const viHm = (d, h) => d + ' ' + viPad(h, 2) + ':' + (h % 2 ? '30' : '00');
+const VI_TRAVEL_COLS = [['วันที่ / เวลาจากต้นทาง', 150, 'Lead text'], ['วันที่ / เวลาถึงปลายทาง', 150], ['เลขไมล์ต้นทาง', 120], ['เลขไมล์ปลายทาง', 120], ['สถานที่ต้นทาง', 0], ['สถานที่ปลายทาง', 0], ['รายละเอียด', 0], ['เลขที่คำขอ', 130]];
+const VI_FUEL_COLS = [['วันที่ใบเสร็จ', 120, 'Lead text'], ['เลขที่ใบเสร็จ', 120], ['สถานีบริการน้ำมัน', 0], ['เลขไมล์เติมเชื้อเพลิง', 150], ['จำนวนลิตร', 130], ['ยอดรวมชำระ', 140], ['วิธีชำระเงิน', 130], ['เลขที่คำขอ', 130]];
+const VI_ROUND_COLS = [['รอบการบำรุงรักษา', 280, 'Lead text'], ['รายละเอียด', 0]];
+const VI_ROUNDS = [['ทุก 10,000 กม. หรือ 6 เดือน', 'เปลี่ยนน้ำมันเครื่อง ไส้กรองน้ำมันเครื่อง'], ['ทุก 20,000 กม. หรือ 12 เดือน', 'เปลี่ยนไส้กรองน้ำมันเชื้อเพลิง ไส้กรองอากาศ'], ['ทุก 40,000 กม. หรือ 24 เดือน', 'เปลี่ยนน้ำมันเกียร์ น้ำมันเฟืองท้าย']];
+const VI_NOTICE = [['จำนวนวัน', '30 วัน'], ['ระยะทาง (กม.)', '1,000 กม.']];
+function vTravel(row) {
+  const v = vInfo(row), km = Number(MA_USE[row][1].replace(/,/g, '')), office = 'สำนักงาน ' + v.c[2], sites = ['สถานีไฟฟ้าย่อย', 'แนวสายป้อน 22 kV', 'ศูนย์ซ่อมบำรุง'];
+  return [0, 1, 2].map(i => { const day = viToday(-(3 + i * 6 + (v.n % 3))), dist = 30 + ((v.n + i * 17) % 90), start = km - (i + 1) * 150;
+    return [viHm(day, 8), viHm(day, 16), viNum(start), viNum(start + dist), office, sites[(v.n + i) % 3], ['ซ่อมแก้ไฟฟ้าขัดข้อง', 'บำรุงรักษาระบบจำหน่าย', 'ติดตั้งหม้อแปลง'][(v.n + i) % 3], 'VA26' + viPad((v.n * 3 + i) % 100000, 5)]; });
+}
+function vFuel(row) {
+  const v = vInfo(row), km = Number(MA_USE[row][1].replace(/,/g, '')), money = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return [0, 1, 2].map(i => { const liters = 60 + ((v.n + i * 11) % 60), price = 31.94;
+    return [viToday(-(5 + i * 9)), 'RC' + viPad((v.n + i * 101) % 1000000, 6), ['ปตท. สาขาสำนักงาน', 'บางจาก สาขาถนนใหญ่', 'ปตท. สาขาทางหลวง'][(v.n + i) % 3], viNum(km - i * 420), { text: liters + ' ลิตร', sub: price.toFixed(2) + ' บาท/ลิตร' }, money(liters * price) + ' บาท', 'บัตรเติมน้ำมัน', i ? '-' : 'VA26' + viPad((v.n * 3) % 100000, 5)]; });
+}
 function vInfo(row) {
   const c = TRIP_CARS[MA_ROWS[row][0]], u = MA_USE[row], d = viDigits(c[0]), n = Number(d), year = u[0];
   const spec = VI_CHASSIS[viMachine(c[1]).vehicle] || [180, 2, 6, 6, 3000000, 'MP1XXX34', 'ENG-'];
   const [brand, ...rest] = c[1].split(' '), dist = c[2].split(' ')[0], prefix = dist.indexOf('กฟ') === 0 ? dist.slice(2) : dist;
   const reg = /^[นฉกต]\./.test(prefix) ? { น: 'N', ฉ: 'E', ก: 'C', ต: 'S' }[prefix[0]] : 'A', regNo = Number(prefix.replace(/\D/g, '')) || 0;
+  const received = viPad(1 + (n % 28), 2) + '/' + viPad(1 + (n % 12), 2) + '/' + year, body = VI_BODY[viMachine(c[1]).vehicle] || [4, 5193, 4200, 6000];
   const type = typeOf(c), water = /ฉีดน้ำ/.test(c[1]);
   return { c, d, n, type, side: viSide(c), vstat: MA_VSTAT[u[4]],
     general: [[['หมวดหมู่ยานพาหนะหลัก', 'รถบรรทุกขนาดใหญ่'], ['หมวดหมู่ยานพาหนะย่อย', water ? 'รถพ่วงฉีดน้ำ' : /เครน|สว่าน|หัวจับเสา/.test(c[1]) ? 'รถเครน' : 'รถกระเช้า']], [['ประเภทยานพาหนะหลัก', type], ['ประเภทยานพาหนะย่อย', type]],
       [['ลักษณะการใช้งาน', 'รถส่วนกลาง'], ['ประเภทเกียร์', 'ธรรมดา']], [['หมายเหตุ', '-']]],
-    finance: [[['เลขที่สัญญา', 'สญ2-จซ-' + viPad(1 + (n % 200), 3) + '-' + (year - 1)]], [['งวดที่ส่งมอบ', 'งวดที่ ' + (1 + (n % 3))]], [['มูลค่ายานพาหนะ', viNum(spec[4]) + '.00']]].map(items => ({ items, half: true })),
+    finance: [{ items: [['ประเภทการจัดหา', 'ซื้อ'], ['เลขที่สัญญา', 'สญ2-จซ-' + viPad(1 + (n % 200), 3) + '-' + (year - 1)]] }, { items: [['รายการยานพาหนะในสัญญา', '1 - ' + type], ['งวดที่ส่งมอบ', 'งวดที่ ' + (1 + (n % 3))]] },
+      { items: [['วันที่ส่งมอบ', received], ['มูลค่ายานพาหนะ', viNum(spec[4]) + '.00']] }, { half: true, items: [['เครดิตภาษี', n % 3 ? 'ได้' : 'ไม่ได้']] }],
     dept: [[['สังกัดยานพาหนะ', c[2]], ['รหัสข้างยานพาหนะ', prefix + '-' + viSide(c) + '-' + d.slice(-4)]], [['ผู้ดูแลยานพาหนะ', CTRL_NAME[MA_ROWS[row][0]]], ['เบอร์ติดต่อ', OWNER_PH[MA_ROWS[row][0]]]],
-      [['ศูนย์ต้นทุน', 'Z' + reg + viPad(regNo, 2) + '010100 : ' + dist + '-บห.'], ['รหัสประเภทธุรกิจ (BA)', reg + viPad(regNo, 2) + '0']], [['รหัสทรัพย์สิน', '500000' + d], ['วันที่ได้รับยานพาหนะ', viPad(1 + (n % 28), 2) + '/' + viPad(1 + (n % 12), 2) + '/' + year]],
+      [['ศูนย์ต้นทุน', 'Z' + reg + viPad(regNo, 2) + '010100 : ' + dist + '-บห.'], ['รหัสประเภทธุรกิจ (BA)', reg + viPad(regNo, 2) + '0']], [['รหัสทรัพย์สิน', '500000' + d], ['วันที่ได้รับยานพาหนะ', received]],
       [['ประเภททรัพย์สิน', 'Z6020 : ยานพาหนะ'], ['ประเภทย่อยทรัพย์สิน', '602004 : ' + type + ' - ซื้อ']], [['ใช้งานอยู่ในกลุ่มยานพาหนะ', 'ไม่ใช่'], ['หน่วยงานอื่นสามารถขอใช้งานได้', 'ไม่ได้']]].map(items => ({ items })),
-    reg: [{ half: true, items: [['ประเภทยานพาหนะ', 'รถยนต์บรรทุกส่วนบุคคล (รย.3)']] }, { items: [['ยี่ห้อยานพาหนะ', brand], ['แบบ / รุ่น', rest.join(' ')], ['รุ่นปี ค.ศ.', String(year - 543)], ['สี', 'ขาว']] },
+    reg: [{ items: [['ประเภทยานพาหนะ', 'รถยนต์บรรทุกส่วนบุคคล (รย.3)'], ['ลักษณะ', type], ['วันที่จดทะเบียน', viAddDays(received, 20)]] }, { items: [['ยี่ห้อยานพาหนะ', brand], ['แบบ / รุ่น', rest.join(' ')], ['รุ่นปี ค.ศ.', String(year - 543)], ['สี', 'ขาว']] },
       { items: [['เลขตัวยานพาหนะ', spec[5] + 'H' + viPad(n % 10000000, 7)], ['ตำแหน่งเลขตัวยานพาหนะ', 'โครงคัสซีด้านหน้าขวา']] }, { items: [['เลขเครื่องยนต์', spec[6] + viPad((n * 7) % 1000000, 6)], ['ตำแหน่งเลขเครื่องยนต์', 'ข้างเสื้อสูบด้านซ้าย']] },
-      { half: true, items: [['ประเภทเชื้อเพลิง', 'ดีเซล']] }, { items: [['ขนาดแรงม้า', String(spec[0])], ['จำนวนเพลา', String(spec[1])], ['จำนวนล้อ', String(spec[2])], ['จำนวนยาง', String(spec[3])]] },
+      { items: [['ประเภทเชื้อเพลิง', 'ดีเซล'], ['จำนวนสูบ', String(body[0])], ['ขนาดซีซี', viNum(body[1])]] }, { items: [['ขนาดแรงม้า', String(spec[0])], ['จำนวนเพลา', String(spec[1])], ['จำนวนล้อ', String(spec[2])], ['จำนวนยาง', String(spec[3])]] },
+      { items: [['น้ำหนักยานพาหนะ', viNum(body[2]) + ' กก.'], ['น้ำหนักบรรทุก/น้ำหนักลงเพลา', viNum(body[3]) + ' กก.'], ['จำนวนที่นั่ง', '3']] },
       { items: [['ปีที่จดทะเบียน', String(year)], ['อายุการใช้งาน', (MA_TODAY[2] - year) + ' ปี']] }],   // ปีที่จดทะเบียน · อายุการใช้งาน = ของเรา (VMS+ ไม่มีช่องนี้)
     file: ['เล่มทะเบียน_' + viId(c[0]) + '.pdf', (160 + (n % 120)) + ' KB'],
     fleet: { number: '4030 5263 ' + d.slice(-4) + ' ' + viPad((n * 7) % 10000, 4), dates: 'ใช้ได้ตั้งแต่ 01/10/2567 | ใช้ได้ถึง 30/09/2572', bank: 'KTB', limit: 'วงเงินบัตร 60,000.00' },
@@ -2530,11 +2554,13 @@ function vInfo(row) {
 /* เครื่องมือกล (machines.ts ของเว็บ · BACKLOG ข้อ 68 72 73 84) — ค่าตั้งต้น 1 เครื่องจาก ยี่ห้อ/รุ่น ของยานพาหนะ เฉพาะรหัสข้าง 09 08 10 (04 07 เริ่มว่าง) · ชั่วโมงตาม CAND ของเว็บ (ค่าสมมติ) */
 const VI_HOURS = { '80-5738': [7280, 3440], '80-3316': [3085, 2155], '80-9981': [2291, 1733], '82-7720': [2688, 1944], '82-1145': [2397, 1011], '81-6604': [3482, 2366], '82-6789': [2000, 800] };
 const VI_NO_LIFT = ['ถังฉีดน้ำ', 'อื่นๆ'];
-function vMachines(v) {
+const MC_SECOND = { type: 'กระเช้า', brand: 'VERSALIFT', model: 'SST37EIH', sub: '0002', lift: 0.2, hc: '', engineHours: 0, machineHours: 0 };   // เครื่องที่ 2 = ค่าปุ่มกรอกข้อมูลตัวอย่างของเว็บ
+function vMachines(v, two) {
+  if (two) { const one = vMachines(v); return one.concat([Object.assign({}, MC_SECOND, { asset: '500000' + v.d })]); }
   if (VI_EQUIP.indexOf(v.side) < 0 || VI_PREFILL.indexOf(v.side) < 0) return [];
   const m = viMachine(v.c[1]), type = /ถังฉีดน้ำ/.test(v.c[1]) ? 'ถังฉีดน้ำ' : /หัวจับเสา/.test(v.c[1]) ? 'หัวจับเสา' : /สว่าน/.test(v.c[1]) ? 'สว่านขุดเจาะ' : /เครน/.test(v.c[1]) ? 'เครน' : /กระเช้า/.test(v.c[1]) ? 'กระเช้า' : 'อื่นๆ', h = VI_HOURS[viId(v.c[0])] || [2000, 800];
   return [{ type, brand: m.brand === '-' ? '' : m.brand, model: m.model === '-' ? '' : m.model, asset: '500000' + v.d, sub: '0001',
-    lift: VI_NO_LIFT.indexOf(type) >= 0 ? null : type === 'กระเช้า' ? 200 : 300, hc: type === 'กระเช้า' || type === 'เครน' ? 'HC - ' + v.d.slice(-4) : '', engineHours: h[0], machineHours: h[1] }];
+    lift: VI_NO_LIFT.indexOf(type) >= 0 ? null : type === 'กระเช้า' ? 0.2 : 0.3, hc: type === 'กระเช้า' || type === 'เครน' ? 'HC - ' + v.d.slice(-4) : '', engineHours: h[0], machineHours: h[1] }];
 }
 /* ประวัติการบำรุงรักษาเครื่องยนต์ (engineHistoryOf ของเว็บ · เช็คระยะแชสซีที่ศูนย์บริการยี่ห้อ ค่าสมมติ) — ทุก 6 เดือนย้อนจากวันนี้ · จำนวนครั้ง = อายุการใช้งาน (สูงสุด 4) */
 const VI_ENGINE_WORK = ['เปลี่ยนน้ำมันเครื่อง · ไส้กรองน้ำมันเครื่อง', 'เปลี่ยนน้ำมันเครื่อง · ไส้กรองน้ำมันเครื่อง · ไส้กรองน้ำมันเชื้อเพลิง'];
@@ -2554,7 +2580,8 @@ function vService(row) {
     .concat(MA_HIST.map(h => ({ kind: 'ma', no: h[1], date: h[0], center: UNITS[0], text: 'ตรวจตามรอบ', detail: h[2], war: 'none', cost: '-' })),
       vEngine(row).map(e => ({ kind: 'ma', no: e.no, sub: 'บำรุงรักษาเครื่องยนต์', date: e.date, center: e.center, text: 'เช็คระยะตามเลขไมล์ ' + e.km + ' กม.', detail: e.work, war: 'none', cost: e.cost })));
   rec.sort((a, b) => maKey(b.date) - maKey(a.date));
-  return rec.map(h => [h.sub ? { text: h.no, sub: h.sub } : h.no, h.date, { pills: h.kind === 'overhaul' ? [MA_KIND.repair, MA_KIND.overhaul] : [MA_KIND[h.kind]] }, h.center,
+  const ap = (h) => viAddDays(h.date, -(2 + (vInfo(row).n % 4))), rf = (h) => 'MR' + viPad((vInfo(row).n * 7 + Number(h.no.replace(/\D/g, ''))) % 10000000, 7);   // นัดหมาย · เลขอ้างอิงของงานซ่อม (บรรทัดรอง 1 ธ.ค. 2569)
+  return rec.map(h => [h.sub ? { text: h.no, sub: h.sub } : h.no, h.kind !== 'ma' ? { text: h.date, sub: 'นัดหมาย ' + ap(h) } : h.date, { pills: h.kind === 'overhaul' ? [MA_KIND.repair, MA_KIND.overhaul] : [MA_KIND[h.kind]] }, h.kind !== 'ma' ? { text: h.center, sub: 'อ้างอิง ' + rf(h) } : h.center,
     h.detail ? { text: h.text, sub: h.detail } : h.text, { pill: MA_WAR[h.war] }, h.cost, { icons: ['quick_reference_all-24-300-round'] }]);
 }
 
@@ -2631,19 +2658,22 @@ async function viLabelWithButton(title, label, size) {
    20 พ.ย. 2569 เจ้าของงาน _"ถ้ารถเข้าเงื่อนไข ก็จะมี section นี้ ถ้ามีข้อมูลก็ fill แต่ถ้าไม่ข้อมูลก็แสดง - และ คนที่เป็น กบค สามารถ แก้ไขได้"_ + _"ไม่มีเครื่องมือกล แต่รถอยู่ในเงื่อนไขที่แสดง ให้ของ section เลย … ข้อมูลตรงใหนไม่มีก็แสดง - ไป"_ (R118 · เว็บ MachineSection.tsx)
    ⇒ ช่องว่างแสดง "-" ทุกบทบาท (เลิกปุ่ม "เพิ่ม" ในช่อง · กบค. แก้ผ่าน "แก้ไข" ที่หัวการ์ด) · ยังไม่มีเครื่อง = การ์ด 1 ใบ 11 ช่องเป็น "-" หัว "เครื่องมือกล" รหัสทรัพย์สิน "-" (แทนการ์ดว่างแบบ Fleet card Empty)
    หัวส่วน = "เครื่องมือกล (n)" เมื่อมีเครื่อง · "เครื่องมือกล" เมื่อยังไม่มี · ไม่มีปุ่มเพิ่มเครื่องมือกลที่หัวส่วน (20 พ.ย. 2569 รอบต่อมา) · กบค. (kbk) การ์ดที่มีเครื่อง = "แก้ไข" · การ์ดของคันที่ยังไม่มีเครื่อง = "เพิ่ม" */
-async function viMachines(v, kbk) {
-  const list = vMachines(v), title = list.length ? 'เครื่องมือกล (' + list.length + ')' : 'เครื่องมือกล';
-  const head = await sectionLabel(title);   // 20 พ.ย. 2569 รอบต่อมา เจ้าของงาน "เคสมีอยู่แล้ว ต้องไม่มีปุ่มเพิ่ม มีแต่ แก้ไข" ⇒ ไม่มีปุ่มเพิ่มเครื่องมือกลที่หัวส่วน (R118)
+/* 1 ธ.ค. 2569 (R130 · เจ้าของงานเคาะ "แบบ Safety แต่ กบค. แก้คนเดียว") 1 คันมีได้หลายเครื่อง: กบค. มี "เพิ่ม" ที่หัวส่วนเมื่อมีเครื่องแล้ว · การ์ดมี "ลบ" (Tertiary danger button) + "แก้ไข" · หัวส่วนมีตัวเลขเมื่อมีมากกว่า 1 เครื่อง · พิกัดยกเป็นตัน · กล่องว่างไม่มีรูป */
+async function viMachines(v, kbk, list) {
+  const title = list.length > 1 ? 'เครื่องมือกล (' + list.length + ')' : 'เครื่องมือกล';
+  const head = await sectionLabel(title, { buttons: kbk && list.length ? [{ kind: 'Primary button', text: 'เพิ่ม', icon: 'add-24-300-round' }] : [] });   // 20 พ.ย. 2569 รอบต่อมา เจ้าของงาน "เคสมีอยู่แล้ว ต้องไม่มีปุ่มเพิ่ม มีแต่ แก้ไข" ⇒ ไม่มีปุ่มเพิ่มเครื่องมือกลที่หัวส่วน (R118)
   const kids = [head];
   if (!list.length) { kids.push(await viMachineEmpty(kbk)); return viSection(kids); }   // 25 พ.ย. 2569 ยังไม่มีเครื่อง = กล่องว่างแบบไม่มีบัตรเติมน้ำมัน (แทนการ์ด 11 ช่อง "-")
   for (const x of list) {
     const name = [x.type, x.brand, x.model].filter(Boolean).join(' ');
     const card = await viCard('Machine card');
-    const sl = await sectionLabel(name || 'เครื่องมือกล', { buttons: kbk ? [{ kind: 'Primary button', text: x ? 'แก้ไข' : 'เพิ่ม' }] : [] });   // 20 พ.ย. 2569 เจ้าของงาน "ไม่มีเครื่องมือกล มีปุ่มเพิ่ม ไม่มีปุ่มแก้ไข เพิ่มแล้วถึงจะเป็นแก้ไข"
+    const sl = await sectionLabel(name || 'เครื่องมือกล', { buttons: kbk ? [{ kind: 'Primary button', text: 'แก้ไข' }, { kind: 'Secondary', text: 'ลบ' }] : [] });   // 20 พ.ย. 2569 เจ้าของงาน "ไม่มีเครื่องมือกล มีปุ่มเพิ่ม ไม่มีปุ่มแก้ไข เพิ่มแล้วถึงจะเป็นแก้ไข"
     setProps(sl, { Supporting: true, 'Supporting text': 'รหัสทรัพย์สิน ' + (x ? x.asset + ' - ' + x.sub : '-') });
+    const tb = kbk ? sl.findAll(n => n.type === 'INSTANCE' && n.name === 'Tertiary button')[0] : null;
+    if (tb) try { tb.swapComponent(main('Tertiary danger button', { State: 'Default' })); tb.name = 'Tertiary danger button'; setProps(tb, { Text: 'ลบ', 'Leading icon': false, 'Trailing icon': false }); } catch (e) { warn('ปุ่มลบเครื่องมือกล', e); }
     add(card, sl, 'h');
     const m = x || {};
-    const fields = [['ประเภทเครื่องมือกล', m.type], ['ยี่ห้อ', m.brand], ['รุ่น', m.model], ['พิกัดยก (กก.)', m.lift != null ? viNum(m.lift) : ''],
+    const fields = [['ประเภทเครื่องมือกล', m.type], ['ยี่ห้อ', m.brand], ['รุ่น', m.model], ['พิกัดยก (ตัน)', m.lift != null ? viNum(m.lift) : ''],
       ['รหัสทรัพย์สิน', m.asset], ['รหัสทรัพย์สินย่อย', m.sub], ['ชั่วโมงเครื่องยนต์', x ? viNum(m.engineHours) : ''], ['ชั่วโมงเครื่องจักร', x ? viNum(m.machineHours) : ''],
       ['หมายเลข HC', m.hc], ['หมายเลขประจำเครื่องจักร (Serial No.)', ''], ['หมายเลขเครื่องยนต์ (ส่วนเครื่องจักร)', '']];   // Serial No. · เลขเครื่องยนต์ของเครื่องจักร แมปจากฐานข้อมูลไม่ได้ ค่าตั้งต้นว่าง
     for (const [label, val] of fields) add(card, viCardRow(null, label, val || '-'), 'h');
@@ -2663,16 +2693,16 @@ async function machineModal(scr, ri, o) {   // ri = แถวใน MA_ROWS (row
   o = o || {};
   const v = vInfo(ri), list = vMachines(v), x = o.edit ? list[0] : null;
   const next = String(Math.max(0, ...list.map(m => Number(m.sub) || 0)) + 1).padStart(4, '0');
-  const d = x ? { type: x.type, brand: x.brand, model: x.model, asset: x.asset, sub: x.sub, lift: x.lift != null ? String(x.lift) : '', engineHours: String(x.engineHours), machineHours: String(x.machineHours), hc: x.hc || '', serial: '', engineNo: '' }
+  const d = x ? { type: x.type, brand: x.brand, model: x.model, asset: x.asset, sub: x.sub, lift: x.lift != null ? String(x.lift) : '', engineHours: viNum(x.engineHours), machineHours: viNum(x.machineHours), hc: x.hc || '', serial: '', engineNo: '' }
     : { type: '', brand: '', model: '', asset: list[0] ? list[0].asset : '', sub: next, lift: '', engineHours: '', machineHours: '', hc: '', serial: '', engineNo: '' };
-  const needLift = VI_NO_LIFT.indexOf(d.type) < 0, intOk = (s) => /^\d+$/.test(s.replace(/,/g, ''));
+  const needLift = VI_NO_LIFT.indexOf(d.type) < 0, intOk = (s) => /^\d+$/.test(s.replace(/,/g, '')), tonOk = (s) => /^\d+(\.\d{1,2})?$/.test(s);
   const err = !o.tried ? {} : {
     type: !d.type ? 'กรุณาเลือกประเภทเครื่องมือกล' : '', brand: !d.brand.trim() ? 'กรุณาระบุยี่ห้อ' : '', model: !d.model.trim() ? 'กรุณาระบุรุ่น' : '',
     asset: !/^\d{12}$/.test(d.asset) ? 'กรุณาระบุรหัสทรัพย์สิน 12 หลัก' : '', sub: !/^\d{4}$/.test(d.sub) ? 'กรุณาระบุรหัสทรัพย์สินย่อย 4 หลัก' : '',
-    lift: needLift && (!intOk(d.lift) || Number(d.lift.replace(/,/g, '')) <= 0) ? 'กรุณาระบุพิกัดยกเป็นตัวเลขมากกว่า 0' : !needLift && d.lift && !intOk(d.lift) ? 'กรุณาระบุพิกัดยกเป็นตัวเลข' : '',
+    lift: needLift && (!tonOk(d.lift) || Number(d.lift) <= 0) ? 'กรุณาระบุพิกัดยกเป็นตัวเลขมากกว่า 0' : !needLift && d.lift && !tonOk(d.lift) ? 'กรุณาระบุพิกัดยกเป็นตัวเลข' : '',
     engineHours: !intOk(d.engineHours) ? 'กรุณาระบุชั่วโมงเครื่องยนต์เป็นจำนวนเต็มตั้งแต่ 0' : '', machineHours: !intOk(d.machineHours) ? 'กรุณาระบุชั่วโมงเครื่องจักรเป็นจำนวนเต็มตั้งแต่ 0' : '' };
   const f = (k, label, ph, optional) => field(label, d[k], { placeholder: ph, optional: !!optional, error: err[k] || '' });
-  const pairs = [[dropdown('ประเภทเครื่องมือกล', d.type, { placeholder: 'เลือกประเภทเครื่องมือกล', error: err.type || '' }), f('lift', 'พิกัดยก (กก.)', 'เช่น 200', !needLift)],
+  const pairs = [[dropdown('ประเภทเครื่องมือกล', d.type, { placeholder: 'เลือกประเภทเครื่องมือกล', error: err.type || '' }), f('lift', 'พิกัดยก (ตัน)', 'เช่น 3.25', !needLift)],
     [f('brand', 'ยี่ห้อ', 'ระบุยี่ห้อ'), f('model', 'รุ่น', 'ระบุรุ่น')], [f('asset', 'รหัสทรัพย์สิน', '12 หลัก'), f('sub', 'รหัสทรัพย์สินย่อย', '4 หลัก เช่น 0001')],
     [f('engineHours', 'ชั่วโมงเครื่องยนต์', 'ชั่วโมง'), f('machineHours', 'ชั่วโมงเครื่องจักร', 'ชั่วโมง')],
     [f('hc', 'หมายเลข HC', 'เช่น HC - 9001', true), f('serial', 'หมายเลขประจำเครื่องจักร (Serial No.)', 'ระบุหมายเลขประจำเครื่องจักร', true)],
@@ -2689,7 +2719,6 @@ async function machineModal(scr, ri, o) {   // ri = แถวใน MA_ROWS (row
    กล่องแบบ Fleet card Status=Empty: Images sm 108 + กล่อง gray-50 "ไม่มีเครื่องมือกล" / "ยานพาหนะคันนี้ยังไม่มีข้อมูลเครื่องมือกล" · กบค. มี Secondary button "เพิ่ม" */
 async function viMachineEmpty(kbk) {
   const card = await viCard('Machine card · ว่าง', 'HORIZONTAL');
-  const img = inst('Images', { Size: 'sm', Type: 'Empty' }); img.resize(108, 108); card.appendChild(img);
   const box = await viSubtle(frame('Content', 'VERTICAL', { gap: 8, pad: [12, 16] }));
   const sl = kbk ? await viLabelWithButton('ไม่มีเครื่องมือกล', 'เพิ่ม', 'md') : await sectionLabel('ไม่มีเครื่องมือกล');
   setProps(sl, { Supporting: true, 'Supporting text': 'ยานพาหนะคันนี้ยังไม่มีข้อมูลเครื่องมือกล' }); add(box, sl, 'h');
@@ -2698,19 +2727,35 @@ async function viMachineEmpty(kbk) {
 }
 /* ประวัติการตรวจ ปจ.2 (SafetySection ของเว็บ · 25 พ.ย. 2569) — คอลัมน์ขวาต่อจากเครื่องมือกล เฉพาะรหัสข้าง 09 (ยานพาหนะที่ต้องตรวจ ปจ.2)
    การ์ดแบบ Last usage 1 ใบต่อการตรวจ: วันที่ตรวจ · ผลการตรวจ (Pill outline) · กำหนดตรวจครั้งต่อไป · รอบตรวจประจำ · เอกสาร · ค่าจาก MA_ROWS ช่องการตรวจ ปจ.2 (ผลตั้งต้นของเว็บ = ผ่าน รอบ 12 เดือน ไม่มีเอกสาร) */
-const VI_SAFETY_SIDE = '09';
-async function viSafety(v, row) {
-  if (v.side !== VI_SAFETY_SIDE) return null;
-  const date = MA_ROWS[row][7], head = await sectionLabel('ประวัติการตรวจ ปจ.2');
-  if (!date) {
-    const box = await viSubtle(frame('Content', 'VERTICAL', { gap: 8, pad: [12, 16] }));
-    const sl = await sectionLabel('ไม่มีประวัติการตรวจ ปจ.2'); setProps(sl, { Supporting: true, 'Supporting text': 'ยานพาหนะคันนี้ยังไม่มีผลการตรวจ ปจ.2' }); add(box, sl, 'h');
-    return viSection([head, box]);
+/* 1 ธ.ค. 2569 (R130) การตรวจ ปจ.2 ครั้งล่าสุด แบบ Safety Inspection (MTD-712): การ์ด 1 ใบต่อเครื่องมือกล หัว = ชื่อเครื่อง + รหัสทรัพย์สิน + "ดูประวัติ" · แถวที่มา · เครื่องที่ยังไม่มีผล = กล่องเทาพร้อมวันครบกำหนด · คันที่ไม่มีเครื่องมือกล = ไม่มีส่วนนี้ (แทนประวัติ 1 ใบต่อการตรวจ 25 พ.ย. 2569) */
+const mcName = (x) => [x.type, x.brand, x.model].filter(Boolean).join(' ');
+const nextYear = (s) => s.slice(0, 6) + (Number(s.slice(6)) + 1);
+const MC_DUE = '10/04/2570';   // unitDue() ของเว็บ = เครื่องใหม่ของ 80-5738 ยังไม่มีผล
+async function viSafety(v, row, list) {
+  if (!list.length) return null;
+  const kids = [await sectionLabel('การตรวจ ปจ.2 ครั้งล่าสุด')], date = MA_ROWS[row][7];
+  for (const x of list) {
+    const card = await viCard('Safety card'), sl = await sectionLabel(mcName(x), { buttons: [{ kind: 'Primary button', text: 'ดูประวัติ' }] });
+    setProps(sl, { Supporting: true, 'Supporting text': 'รหัสทรัพย์สิน ' + x.asset + ' - ' + x.sub }); add(card, sl, 'h');
+    if (date && x.sub === '0001') [['วันที่ตรวจ', date], ['ผลการตรวจ', { pill: ['ผ่าน', 'Success'] }], ['กำหนดตรวจครั้งต่อไป', nextYear(date)], ['รอบตรวจประจำ', '12 เดือน'], ['ที่มา', 'งานบำรุงรักษาตามวาระ ' + (MA_ROWS[row][2] || 'MRZ6900011')], ['เอกสาร', '-']]
+      .forEach(([label, val]) => add(card, viCardRow(null, label, val), 'h'));
+    else {
+      const box = await viSubtle(frame('Content', 'VERTICAL', { gap: 8, pad: [12, 16] }));
+      const e = await sectionLabel('ไม่มีประวัติการตรวจ ปจ.2'); setProps(e, { Supporting: true, 'Supporting text': 'เครื่องนี้ยังไม่มีผลการตรวจ ปจ.2 · ครบกำหนด ' + MC_DUE }); add(box, e, 'h'); add(card, box, 'h');
+    }
+    kids.push(card);
   }
-  const [d, m, y] = date.split('/'), card = await viCard('Safety card');
-  [['วันที่ตรวจ', date], ['ผลการตรวจ', { pill: ['ผ่าน', 'Success'] }], ['กำหนดตรวจครั้งต่อไป', d + '/' + m + '/' + (Number(y) + 1)], ['รอบตรวจประจำ', '12 เดือน'], ['เอกสาร', '-']]
-    .forEach(([label, val]) => add(card, viCardRow(null, label, val), 'h'));
-  return viSection([head, card]);
+  return viSection(kids);
+}
+/* popup ประวัติการตรวจ ปจ.2 (SafetyHistoryModal ของเว็บ) — แท็บต่อเครื่องเมื่อมีหลายเครื่อง · ล่าสุดและย้อนหลัง 1 ครั้ง · ปุ่มปิดอย่างเดียว */
+async function safetyHistory(scr, row, two) {
+  const v = vInfo(row), list = vMachines(v, two), x = list[0], date = MA_ROWS[row][7], src = 'งานบำรุงรักษาตามวาระ ' + (MA_ROWS[row][2] || 'MRZ6900011');
+  const body = [];
+  if (list.length > 1) body.push(await tabs(list.map((m, i) => [m.type + ' ' + (i + 1), null]), 0));
+  const pairs = [['ผลล่าสุด', 'ผ่าน'], ['ตรวจล่าสุด', date], ['วาระการตรวจ', '12 เดือน'], ['ครบกำหนดครั้งถัดไป', nextYear(date)], ['ผู้ดูแลยานพาหนะ', CTRL_NAME[MA_ROWS[row][0]] + ' ' + OWNER_PH[MA_ROWS[row][0]]], ['แผนที่ยังไม่ปิด', 'ไม่อยู่ในแผน']];
+  body.push((await viBox('สรุป', [{ items: pairs.slice(0, 4) }, { items: pairs.slice(4) }])).children[1]);
+  body.push(viSection([await sectionLabel('ประวัติการตรวจ (ล่าสุดและย้อนหลัง 1 ครั้ง)'), await tblShort([['วันที่ตรวจ', 120, 'Lead text'], ['ผล', 150, 'Badge'], ['ที่มา', 0], ['ครบกำหนดถัดไป', 150]], [[date, { pill: ['ผ่าน', 'Success'] }, src, nextYear(date)]])]));
+  return popupModal(scr, { title: 'ประวัติการตรวจ ปจ.2 · ' + v.c[0], sub: mcName(x) + ' · รหัสทรัพย์สิน ' + x.asset + ' - ' + x.sub, w: 800, body, ok: null, cancel: 'ปิด' });
 }
 async function viFleet(f) {   // Fleet card Status=Valid — Images sm 108 + กล่อง gray-50 (Section label เลขบัตร + วันใช้ได้) + Badge outline with indicator "ปกติ" · Badge outline ธนาคาร · วงเงินบัตร (ไม่มีโลโก้ธนาคาร/ปั๊ม — ภาพไม่มีในดัมป์)
   const card = await viCard('Fleet card', 'HORIZONTAL');
@@ -2745,14 +2790,15 @@ async function viWarranty(v) {   // การรับประกัน (n) ท
    ซ้าย ข้อมูลทั่วไป → ข้อมูลการเงินและสัญญา → ข้อมูลสังกัดยานพาหนะ → ข้อมูลการจดทะเบียน
    ขวา รูปยานพาหนะ (Images md) → ใบคู่มือจดทะเบียน (_File upload item base) → บัตรเติมน้ำมัน (Fleet card) → การใช้งานล่าสุด (Last usage) → เครื่องมือกล (เฉพาะรหัสข้าง 04 07 08 09 10) → ประวัติการตรวจ ปจ.2 (เฉพาะรหัสข้าง 09) · ใต้ 2 คอลัมน์ การรับประกัน (25 พ.ย. 2569 ย้ายเครื่องมือกลมาขวา · เพิ่ม ปจ.2)
    ไม่มีปุ่ม แก้ไข ดูรายละเอียด เปลี่ยนเลขทะเบียน เปลี่ยนสังกัด ของ VMS+ (งานผู้ดูแลข้อมูลยานพาหนะ) · ดาวน์โหลดใบคู่มือคงไว้ */
-async function vehicleInfoTab(row, kbk) {
-  const v = vInfo(row);
-  const left = [await viBox('ข้อมูลทั่วไป', v.general.map(items => ({ items }))), await viBox('ข้อมูลการเงินและสัญญา', v.finance), await viBox('ข้อมูลสังกัดยานพาหนะ', v.dept), await viBox('ข้อมูลการจดทะเบียน', v.reg)];
+async function vehicleInfoTab(row, kbk, o) {
+  o = o || {};
+  const v = vInfo(row), list = o.none ? [] : o.moved ? [Object.assign({}, vMachines(vInfo(1))[0])] : vMachines(v, o.two);   // o.two = 2 เครื่อง · o.none = ย้ายออกไปแล้ว · o.moved = เครื่องของ 80-5738 ย้ายมาคันนี้ · o.vendor = ผู้รับจ้าง ไม่เห็นข้อมูลการเงินและสัญญา บัตรเติมน้ำมัน
+  const left = [await viBox('ข้อมูลทั่วไป', v.general.map((items, i) => ({ items, half: i === 3 })))].concat(o.vendor ? [] : [await viBox('ข้อมูลการเงินและสัญญา', v.finance)], [await viBox('ข้อมูลสังกัดยานพาหนะ', v.dept), await viBox('ข้อมูลการจดทะเบียน', v.reg)]);
   const img = inst('Images', { Size: 'md', Type: 'Empty' });
   const file = inst('_File upload item base', { State: 'Completed' }, { 'File name': v.file[0], 'File size': v.file[1], 'Progress bar': false, Actions: true, 'Download action': true, 'Delete action': false });
-  const right = [viSection([await sectionLabel('รูปยานพาหนะ'), img]), viSection([await sectionLabel('ใบคู่มือจดทะเบียน'), file]), viSection([await sectionLabel('บัตรเติมน้ำมัน'), await viFleet(v.fleet)]), await viLastUsage(v)];
-  if (VI_EQUIP.indexOf(v.side) >= 0) right.push(await viMachines(v, kbk));   // 25 พ.ย. 2569 เครื่องมือกลย้ายไปคอลัมน์ขวาต่อจากการใช้งานล่าสุด
-  const safety = await viSafety(v, row); if (safety) right.push(safety);
+  const right = [viSection([await sectionLabel('รูปยานพาหนะ'), img]), viSection([await sectionLabel('ใบคู่มือจดทะเบียน'), file])].concat(o.vendor ? [] : [viSection([await sectionLabel('บัตรเติมน้ำมัน'), await viFleet(v.fleet)])], [await viLastUsage(v)]);
+  if (VI_EQUIP.indexOf(v.side) >= 0) right.push(await viMachines(v, kbk, list));   // 25 พ.ย. 2569 เครื่องมือกลย้ายไปคอลัมน์ขวาต่อจากการใช้งานล่าสุด
+  const safety = VI_EQUIP.indexOf(v.side) >= 0 ? await viSafety(v, o.moved ? 1 : row, list) : null; if (safety) right.push(safety);
   const out = col('Vehicle info', [], 24);
   if (MOB) left.concat(right).forEach(k => add(out, k, 'h'));
   else {
@@ -2766,36 +2812,40 @@ async function vehicleInfoTab(row, kbk) {
   return out;
 }
 
-async function maShell(name, tab, row) {
+async function maShell(name, tab, row, vendor) {
   row = row == null ? MA_CAR : row;
   const c = TRIP_CARS[MA_ROWS[row][0]], st = MA_VSTAT[MA_USE[row][4]];
   const { scr, page } = await shell(name, { title: c[0], back: true, root: 'ยานพาหนะ', crumbs: ['ข้อมูลยานพาหนะ', c[0]], badge: st });
   headPill(scr, st);   // Pill outline สถานะยานพาหนะใน Page header แบบ Page header Page=View ของเฟรม Vehicle info
   const sec = col('Section', [], 24); add(page, sec, 'h');
-  add(sec, await tabs(MA_VTABS.map(t => [t, null]), tab), 'h');
+  add(sec, await tabs(MA_VTABS.filter(t => !(vendor && t === 'การเติมเชื้อเพลิง')).map(t => [t, null]), vendor && tab > 2 ? tab - 1 : tab), 'h');
   return { scr, sec, c };
 }
-/* o.tab = 0 ข้อมูลยานพาหนะ · 1 ตารางบำรุงรักษา · 2 ประวัติการบำรุงรักษาเครื่องจักร · 3 ประวัติการบำรุงรักษาเครื่องยนต์ · 4 ประวัติการซ่อมบำรุง
+/* o.tab = 0 ข้อมูลยานพาหนะ · 1 ข้อมูลการเดินทาง · 2 การเติมเชื้อเพลิง · 3 ตารางบำรุงรักษา · 4 ประวัติการบำรุงรักษาเครื่องจักร · 5 ประวัติการบำรุงรักษาเครื่องยนต์ · 6 ประวัติการซ่อมบำรุง (7 แท็บ 1 ธ.ค. 2569)
    o.row = แถวใน MA_ROWS (ค่าเริ่ม MA_CAR) · o.menu · o.kbk = บทบาท กบค. (แก้ไขเครื่องมือกลได้) */
 async function maDetail(name, o) {
   o = o || {};
-  const tab = o.tab == null ? 1 : o.tab, row = o.row == null ? MA_CAR : o.row, r = MA_ROWS[row];
-  const { scr, sec } = await maShell(name, tab, row);
-  if (tab === 0) add(sec, await vehicleInfoTab(row, !!o.kbk), 'h');
-  if (tab === 1) {
+  const tab = o.tab == null ? 3 : o.tab, row = o.row == null ? MA_CAR : o.row, r = MA_ROWS[row];
+  const { scr, sec } = await maShell(name, tab, row, o.vendor);
+  if (tab === 0) add(sec, await vehicleInfoTab(row, !!o.kbk, o), 'h');
+  if (tab === 1) add(sec, await tblShort(VI_TRAVEL_COLS, vTravel(row)), 'h');
+  if (tab === 2) add(sec, await tblShort(VI_FUEL_COLS, vFuel(row)), 'h');
+  if (tab === 3) {
     add(sec, col('Section', [await sectionLabel('กำหนดครั้งถัดไป'), await tblShort(MA_NEXT_COLS, maNextRows(r))], 16), 'h');
+    add(sec, await viBox('การแจ้งเตือนล่วงหน้า', [{ items: VI_NOTICE }]), 'h');
+    add(sec, col('Section', [await sectionLabel('การบำรุงรักษาตามรอบ (' + VI_ROUNDS.length + ' รอบ)'), await tblShort(VI_ROUND_COLS, VI_ROUNDS)], 16), 'h');
     add(sec, col('Section', [await sectionLabel('ประวัติการบำรุงรักษา', { badge: MA_HIST.length }), await tblShort(MA_HIST_COLS, MA_HIST, { pagination: MA_HIST.length })], 16), 'h');
   }
-  if (tab === 2) {   // บันทึกบำรุงรักษาตามวาระของ flow นี้ (มุมมอง "บำรุงรักษาเครื่องจักร" เดิม) · ค้นหาเลขที่ MR งานที่ทำ
+  if (tab === 4) {   // บันทึกบำรุงรักษาตามวาระของ flow นี้ (มุมมอง "บำรุงรักษาเครื่องจักร" เดิม) · ค้นหาเลขที่ MR งานที่ทำ
     add(sec, await tableHeader({ placeholder: 'ค้นหาเลขที่ MR, งานที่ทำ' }), 'h');
     add(sec, await tblShort(MA_HIST_COLS, MA_HIST, { pagination: MA_HIST.length }), 'h');
   }
-  if (tab === 3) {
+  if (tab === 5) {
     const e = vEngine(row);
     add(sec, await tableHeader({ placeholder: 'ค้นหาเลขที่งาน, งานที่ทำ' }), 'h');
     add(sec, await tblShort(VI_ENGINE_COLS, e.map(x => [x.date, x.no, x.center, x.work, x.km, x.cost]), { pagination: e.length }), 'h');
   }
-  if (tab === 4) {   // Metric item 2 ใบ (บำรุงรักษาเครื่องจักรล่าสุด · ซ่อมเครื่องจักรล่าสุด) + ตารางรวม
+  if (tab === 6) {   // Metric item 2 ใบ (บำรุงรักษาเครื่องจักรล่าสุด · ซ่อมเครื่องจักรล่าสุด) + ตารางรวม
     const rows = vService(row);
     add(sec, metricRow([await metric('บำรุงรักษาเครื่องจักรล่าสุด', MA_HIST[0][0], 'Brand'), await metric('ซ่อมเครื่องจักรล่าสุด', MA_REPAIRS[0][1], 'Warning')]), 'h');
     add(sec, await tableHeader({ placeholder: 'ค้นหาหมายเลขงาน, อาการ' }), 'h');
@@ -2878,6 +2928,12 @@ async function costXls(name, sheet) {   // ไฟล์ Excel ที่ส่ง
 async function tabs(items, active) {   // component Tabs (5 ช่อง Tab item) · items [[ข้อความ, จำนวน]] · ซ่อนช่องที่เกิน (ยกจาก overhaul2-plugin)
   const t = inst('Tabs');
   const its = t.children.filter(c => c.type === 'INSTANCE' && c.name === 'Tab item');
+  if (items.length > its.length) {   // 1 ธ.ค. 2569 (R130) เกิน 5 แท็บ ⇒ Tabs 2 ชิ้นต่อกัน ช่องไฟ 0 (component มี 5 ช่อง)
+    const n = its.length, line = frame('Tabs row', 'HORIZONTAL', { gap: 0 }); t.remove();
+    const a = await tabs(items.slice(0, n), active < n ? active : -1), b = await tabs(items.slice(n), active - n);
+    line.appendChild(a); line.appendChild(b); b.layoutGrow = 1; line.clipsContent = true;
+    return line;
+  }
   its.forEach((it, i) => {
     if (i >= items.length) { it.visible = false; return; }
     setProps(it, { Active: i === active ? 'True' : 'False', State: 'Default' });
@@ -3977,14 +4033,14 @@ const SCENARIOS = [
     ['กดตัวกรอง — แผงตัวกรอง ประเภท สังกัด บำรุงรักษาล่าสุด ครบกำหนดภายใน รายการ ผลตรวจน้ำมัน', () => maList('S24 แผงตัวกรอง', { filter: {} })],
     ['กรองแล้ว — ใกล้ครบกำหนดบำรุงรักษา', () => maList('S24 กรองใกล้ครบกำหนด', { chips: [MA_DUE.near[0]], rows: maIdx(r => { const n = maNext(r); return n && n[2] === 'near'; }) })],
     ['กดเลขทะเบียน — เปิดหน้ารายละเอียดยานพาหนะ แท็บข้อมูลยานพาหนะ', () => maDetail('S24 กดเลขทะเบียน', { tab: 0, row: 1 })],   // 12 พ.ย. 2569 (R107) แบบ Vehicle info ของ VMS+ · 80-5738 น่าน = ภาพที่เจ้าของงานรีวิวบนเว็บ (info-80-5738)   // 10 พ.ย. 2569 รอบ 2 ไม่มีคอลัมน์ปุ่ม … แล้ว
-    ['รายละเอียดยานพาหนะ — แท็บตารางบำรุงรักษา กำหนดครั้งถัดไป 5 รายการ', () => maDetail('S24 ตารางบำรุงรักษา', { tab: 1 })],
-    ['ประวัติ กดปุ่ม … — ดูรายละเอียดงานที่ปิดแล้ว', () => maDetail('S24 เมนูประวัติ', { tab: 1, menu: true })],
+    ['รายละเอียดยานพาหนะ — แท็บตารางบำรุงรักษา กำหนดครั้งถัดไป 5 รายการ', () => maDetail('S24 ตารางบำรุงรักษา', { tab: 3 })],
+    ['ประวัติ กดปุ่ม … — ดูรายละเอียดงานที่ปิดแล้ว', () => maDetail('S24 เมนูประวัติ', { tab: 3, menu: true })],
     ['กรองแล้ว — ต้องเก็บตัวอย่างน้ำมัน', () => maList('S24 กรองเก็บตัวอย่างน้ำมัน', { chips: ['เก็บตัวอย่างน้ำมัน'], rows: maIdx(r => r[1] && maOil(r)[0] === 'เก็บตัวอย่าง' && maOil(r)[1][1]) })],
     ['กรองแล้ว — บำรุงรักษาล่าสุดเกิน 12 เดือน', () => maList('S24 กรองบำรุงรักษาล่าสุด', { chips: ['บำรุงรักษาล่าสุด เกิน 12 เดือน'], rows: maIdx(r => r[1] && maKey(r[1]) < maKey('10/11/2568')) })],
     ['กรองแล้ว — ครบกำหนดภายใน 3 เดือน', () => maList('S24 กรองภายใน 3 เดือน', { chips: ['ครบกำหนดภายใน 3 เดือน'], rows: maIdx(r => { const n = maNext(r); return n && maKey(n[1]) <= maKey('10/02/2570'); }) })],
-    ['แท็บตารางบำรุงรักษา — คันที่ครบกำหนดหลายรายการ ปีที่ครบเปลี่ยนน้ำมัน', () => maDetail('S24 ตารางบำรุงรักษา ครบกำหนด', { tab: 1, row: 0 })],   // 10 พ.ย. 2569 รอบ 2 แทนแท็บข้อมูลยานพาหนะ (ย้ายไป W.6)
+    ['แท็บตารางบำรุงรักษา — คันที่ครบกำหนดหลายรายการ ปีที่ครบเปลี่ยนน้ำมัน', () => maDetail('S24 ตารางบำรุงรักษา ครบกำหนด', { tab: 3, row: 0 })],   // 10 พ.ย. 2569 รอบ 2 แทนแท็บข้อมูลยานพาหนะ (ย้ายไป W.6)
     /* 12 พ.ย. 2569 (R107) W.13 = แท็บประวัติการซ่อมบำรุงแบบรวมซ่อม + บำรุงรักษา ป้าย Overhaul · W.14 W.15 เดิมแท็บการรับประกัน (เอาออก) ⇒ ส่วนการรับประกันท้ายแท็บข้อมูลยานพาหนะ · ยานพาหนะนอกกลุ่มเครื่องมือกล */
-    ['รายละเอียดยานพาหนะ — แท็บประวัติการซ่อมบำรุง ซ่อมและบำรุงรักษาเรียงวันที่ปิดงาน ป้าย Overhaul', () => maDetail('S24 ประวัติการซ่อมบำรุง', { tab: 4 })],
+    ['รายละเอียดยานพาหนะ — แท็บประวัติการซ่อมบำรุง ซ่อมและบำรุงรักษาเรียงวันที่ปิดงาน ป้าย Overhaul', () => maDetail('S24 ประวัติการซ่อมบำรุง', { tab: 6 })],
     ['แท็บข้อมูลยานพาหนะ — มีงานในประกัน ส่วนการรับประกันท้ายแท็บ', () => maDetail('S24 ข้อมูลยานพาหนะ มีประกัน', { tab: 0 })],
     ['แท็บข้อมูลยานพาหนะ — รหัสข้างนอกกลุ่ม 04 07 08 09 10 ไม่มีส่วนเครื่องมือกล ไม่มีงานในประกัน', () => maDetail('S24 ข้อมูลยานพาหนะ นอกกลุ่มเครื่องมือกล', { tab: 0, row: 0 })],
     // W.16 W.17 แท็บ Overhaul เอาออก 10 พ.ย. 2569 รอบ 2 (เจ้าของงาน "มี tab แต่ไม่มี display ออกมา")
@@ -3993,16 +4049,27 @@ const SCENARIOS = [
     ['กดเรื่องที่ควรดู — ผลตรวจน้ำมันล่าสุดไม่ผ่าน กรองทั้งหน้า', () => maList('S24 กดเรื่องที่ควรดู', { chips: ['ผลตรวจน้ำมันล่าสุด ไม่ผ่าน'], rows: MA_ALERT.fail, alert: 'fail', pickChart: 'oil' })],
     ['มุมมองมือถือ — การ์ดตัวเลข 2 ใบต่อแถว กราฟเรียงทีละใบ ตารางเป็นการ์ด', () => maList('S24 มุมมองมือถือ', { mobileAll: true })],
     /* 12 พ.ย. 2569 (R107 · เว็บ f6f5e0d BACKLOG ข้อ 84 85) — การ์ดเครื่องมือกลของ กบค. · แท็บประวัติใหม่ 2 แท็บ · มุมมองมือถือของแท็บข้อมูลยานพาหนะ */
-    ['กบค. — การ์ดเครื่องมือกล ช่องที่มีข้อมูลแสดงค่า ช่องที่ไม่มีแสดง - หัวการ์ดมีแต่ปุ่มแก้ไข', () => maDetail('S24 เครื่องมือกล กบค.', { tab: 0, row: 1, kbk: true })],
+    ['กบค. — การ์ดเครื่องมือกล ช่องที่มีข้อมูลแสดงค่า ช่องที่ไม่มีแสดง - หัวการ์ดมีปุ่มลบและแก้ไข หัวส่วนมีปุ่มเพิ่ม', () => maDetail('S24 เครื่องมือกล กบค.', { tab: 0, row: 1, kbk: true })],
     ['กบค. — ยานพาหนะในกลุ่มที่ยังไม่มีข้อมูลเครื่องมือกล กล่องว่างไม่มีเครื่องมือกล มีปุ่มเพิ่ม', () => maDetail('S24 ไม่มีเครื่องมือกล กบค.', { tab: 0, row: 8, kbk: true })],
-    ['แท็บประวัติการบำรุงรักษาเครื่องจักร — บันทึกบำรุงรักษาตามวาระ', () => maDetail('S24 ประวัติเครื่องจักร', { tab: 2 })],
-    ['แท็บประวัติการบำรุงรักษาเครื่องยนต์ — เช็คระยะที่ศูนย์บริการ', () => maDetail('S24 ประวัติเครื่องยนต์', { tab: 3 })],
+    ['แท็บประวัติการบำรุงรักษาเครื่องจักร — บันทึกบำรุงรักษาตามวาระ', () => maDetail('S24 ประวัติเครื่องจักร', { tab: 4 })],
+    ['แท็บประวัติการบำรุงรักษาเครื่องยนต์ — เช็คระยะที่ศูนย์บริการ', () => maDetail('S24 ประวัติเครื่องยนต์', { tab: 5 })],
     ['แท็บข้อมูลยานพาหนะบนมือถือ — เรียง 1 คอลัมน์ลำดับเดียวกับ desktop กบค. แก้ไขเครื่องมือกลได้', () => maDetail('S24 ข้อมูลยานพาหนะ มุมมองมือถือ', { tab: 0, kbk: true })],
     /* 12 พ.ย. 2569 (R107 · MachineModal ของเว็บ) — popup เพิ่ม/แก้ไขเครื่องมือกลของ กบค. · ไม่ผ่านเงื่อนไข · บันทึกสำเร็จ */
     ['popup เพิ่มเครื่องมือกล — กบค. กดเพิ่มบนการ์ดของคันที่ยังไม่มีข้อมูล ช่องว่าง รหัสทรัพย์สินย่อยตั้งต้น 0001', async () => { const s = await maDetail('S24 popup เพิ่มเครื่องมือกล', { tab: 0, row: 8, kbk: true }); await machineModal(s, 8); return s; }],
     ['popup แก้ไขเครื่องมือกล — ค่าเดิมของเครื่องเป็นค่าตั้งต้น ช่องที่ไม่มีข้อมูลว่าง', async () => { const s = await maDetail('S24 popup แก้ไขเครื่องมือกล', { tab: 0, row: 1, kbk: true }); await machineModal(s, 1, { edit: true }); return s; }],
     ['กดบันทึกโดยยังไม่กรอก — ช่องบังคับขึ้นข้อความ error', async () => { const s = await maDetail('S24 เครื่องมือกล ไม่ผ่านเงื่อนไข', { tab: 0, row: 8, kbk: true }); await machineModal(s, 8, { tried: true }); return s; }],
     ['บันทึกเครื่องมือกลสำเร็จ — ปิด popup การ์ดแสดงค่าที่บันทึก', async () => { const s = await maDetail('S24 บันทึกเครื่องมือกลสำเร็จ', { tab: 0, row: 1, kbk: true }); notify(s, MC_OK); return s; }],
+    /* 1 ธ.ค. 2569 (R130) 7 แท็บ · หลายเครื่องต่อคัน ลบ ย้ายเครื่อง · ประวัติการตรวจ ปจ.2 · มุมผู้รับจ้าง — ต่อท้าย W.28 ถึง W.37 รหัสเดิมไม่เลื่อน */
+    ['แท็บข้อมูลการเดินทาง — วันเวลา เลขไมล์ สถานที่ รายละเอียด เลขที่คำขอ', () => maDetail('S24 ข้อมูลการเดินทาง', { tab: 1 })],
+    ['แท็บการเติมเชื้อเพลิง — ใบเสร็จ สถานีบริการ เลขไมล์ จำนวนลิตร ยอดรวมชำระ', () => maDetail('S24 การเติมเชื้อเพลิง', { tab: 2 })],
+    ['popup เพิ่มเครื่องมือกลเครื่องที่ 2 — กดเพิ่มที่หัวส่วน รหัสทรัพย์สินเท่าเครื่องแรก รหัสย่อย 0002', async () => { const s = await maDetail('S24 popup เพิ่มเครื่องที่ 2', { tab: 0, row: 1, kbk: true }); await machineModal(s, 1); return s; }],
+    ['มีเครื่องมือกล 2 เครื่อง — การ์ดและการตรวจ ปจ.2 ครั้งล่าสุดละเครื่อง', () => maDetail('S24 เครื่องมือกล 2 เครื่อง', { tab: 0, row: 1, kbk: true, two: true })],
+    ['กดลบเครื่องมือกล — หน้าต่างยืนยัน', async () => { const s = await maDetail('S24 ยืนยันลบเครื่องมือกล', { tab: 0, row: 1, kbk: true, two: true }); await confirm(s, { danger: true, title: 'ลบเครื่องมือกล', sub: 'กระเช้า VERSALIFT SST37EIH · รหัสทรัพย์สิน 500000805738 - 0002 จะถูกลบ', ok: 'ลบ' }); return s; }],
+    ['ลบเครื่องมือกลแล้ว — เหลือการ์ดเดียว', async () => { const s = await maDetail('S24 ลบเครื่องมือกลแล้ว', { tab: 0, row: 1, kbk: true }); notify(s, 'ลบเครื่องมือกลแล้ว'); return s; }],
+    ['รหัสทรัพย์สินเป็นของคันอื่น — ถามก่อนย้ายเครื่อง', async () => { const s = await maDetail('S24 ถามย้ายเครื่อง', { tab: 0, row: 8, kbk: true }); await confirm(s, { title: 'รหัสทรัพย์สินนี้อยู่กับยานพาหนะคันอื่น', sub: 'รหัสทรัพย์สิน 500000805738 - 0001 เป็นกระเช้า ALTEC AT37G ของ 80-5738 น่าน · ยืนยันแล้วเครื่องนี้จะย้ายมา 81-2210 เชียงใหม่ พร้อมประวัติการตรวจ ปจ.2', ok: 'ย้ายมาคันนี้' }); return s; }],
+    ['ย้ายเครื่องมือกลสำเร็จ — การ์ดและประวัติการตรวจ ปจ.2 มาอยู่คันนี้', async () => { const s = await maDetail('S24 ย้ายเครื่องสำเร็จ', { tab: 0, row: 8, kbk: true, moved: true }); notify(s, 'ย้ายกระเช้า ALTEC AT37G จาก 80-5738 น่าน มา 81-2210 เชียงใหม่ แล้ว'); return s; }],
+    ['กดดูประวัติ — popup ประวัติการตรวจ ปจ.2 แท็บต่อเครื่อง ล่าสุดและย้อนหลัง 1 ครั้ง', async () => { const s = await maDetail('S24 ประวัติการตรวจ ปจ.2', { tab: 0, row: 1, two: true }); await safetyHistory(s, 1, true); return s; }],
+    ['ผู้รับจ้าง — ไม่เห็นข้อมูลการเงินและสัญญา บัตรเติมน้ำมัน และแท็บการเติมเชื้อเพลิง', () => maDetail('S24 ข้อมูลยานพาหนะ ผู้รับจ้าง', { tab: 0, row: 1, vendor: true })],
     ]],
   /* S25 ย้ายรถที่บำรุงรักษาไม่ได้ไปไตรมาสอื่น (เจ้าของงาน 5 พ.ย. 2569 · บล็อก X) — ทางเข้าหน้าไตรมาส (S6) · ไปได้เฉพาะไตรมาสถัดไปของแผนเดียวกัน · รถและอะไหล่ตามแผนย้ายตาม · ไม่ต้องอนุมัติใหม่ */
   ['S25 · ผู้ดำเนินการ ย้ายยานพาหนะที่บำรุงรักษาไม่ได้ไปไตรมาสอื่น', [
@@ -4047,12 +4114,14 @@ const FLOW_NODES = {
     // 12 พ.ย. 2569 (R107) หน้ารายละเอียดยานพาหนะ = D5 · เพิ่ม/แก้ไขเครื่องมือกลของ กบค. = A7
     'กดเลขทะเบียน — เปิดหน้ารายละเอียดยานพาหนะ แท็บข้อมูลยานพาหนะ': 'A4 D5', 'รายละเอียดยานพาหนะ — แท็บตารางบำรุงรักษา กำหนดครั้งถัดไป 5 รายการ': 'D5',
     'รายละเอียดยานพาหนะ — แท็บประวัติการซ่อมบำรุง ซ่อมและบำรุงรักษาเรียงวันที่ปิดงาน ป้าย Overhaul': 'D5', 'แท็บข้อมูลยานพาหนะ — มีงานในประกัน ส่วนการรับประกันท้ายแท็บ': 'D5',
-    'แท็บข้อมูลยานพาหนะ — รหัสข้างนอกกลุ่ม 04 07 08 09 10 ไม่มีส่วนเครื่องมือกล ไม่มีงานในประกัน': 'D5', 'กบค. — การ์ดเครื่องมือกล ช่องที่มีข้อมูลแสดงค่า ช่องที่ไม่มีแสดง - หัวการ์ดมีแต่ปุ่มแก้ไข': 'Q2 A7',
+    'แท็บข้อมูลยานพาหนะ — รหัสข้างนอกกลุ่ม 04 07 08 09 10 ไม่มีส่วนเครื่องมือกล ไม่มีงานในประกัน': 'D5', 'กบค. — การ์ดเครื่องมือกล ช่องที่มีข้อมูลแสดงค่า ช่องที่ไม่มีแสดง - หัวการ์ดมีปุ่มลบและแก้ไข หัวส่วนมีปุ่มเพิ่ม': 'Q2 A7',
     'กบค. — ยานพาหนะในกลุ่มที่ยังไม่มีข้อมูลเครื่องมือกล กล่องว่างไม่มีเครื่องมือกล มีปุ่มเพิ่ม': 'A7', 'แท็บประวัติการบำรุงรักษาเครื่องจักร — บันทึกบำรุงรักษาตามวาระ': 'D5',
     'แท็บประวัติการบำรุงรักษาเครื่องยนต์ — เช็คระยะที่ศูนย์บริการ': 'D5', 'แท็บข้อมูลยานพาหนะบนมือถือ — เรียง 1 คอลัมน์ลำดับเดียวกับ desktop กบค. แก้ไขเครื่องมือกลได้': 'D5',
     // 12 พ.ย. 2569 popup เพิ่ม/แก้ไขเครื่องมือกล = D8 · บันทึกสำเร็จกลับหน้ารายละเอียด D5
     'popup เพิ่มเครื่องมือกล — กบค. กดเพิ่มบนการ์ดของคันที่ยังไม่มีข้อมูล ช่องว่าง รหัสทรัพย์สินย่อยตั้งต้น 0001': 'A7 D8', 'popup แก้ไขเครื่องมือกล — ค่าเดิมของเครื่องเป็นค่าตั้งต้น ช่องที่ไม่มีข้อมูลว่าง': 'A7 D8',
-    'กดบันทึกโดยยังไม่กรอก — ช่องบังคับขึ้นข้อความ error': 'D8', 'บันทึกเครื่องมือกลสำเร็จ — ปิด popup การ์ดแสดงค่าที่บันทึก': 'D5' },
+    'กดบันทึกโดยยังไม่กรอก — ช่องบังคับขึ้นข้อความ error': 'D8', 'บันทึกเครื่องมือกลสำเร็จ — ปิด popup การ์ดแสดงค่าที่บันทึก': 'D5',
+    'แท็บข้อมูลการเดินทาง — วันเวลา เลขไมล์ สถานที่ รายละเอียด เลขที่คำขอ': 'D5', 'แท็บการเติมเชื้อเพลิง — ใบเสร็จ สถานีบริการ เลขไมล์ จำนวนลิตร ยอดรวมชำระ': 'D5', 'popup เพิ่มเครื่องมือกลเครื่องที่ 2 — กดเพิ่มที่หัวส่วน รหัสทรัพย์สินเท่าเครื่องแรก รหัสย่อย 0002': 'A7 D8', 'มีเครื่องมือกล 2 เครื่อง — การ์ดและการตรวจ ปจ.2 ครั้งล่าสุดละเครื่อง': 'D5',
+    'กดลบเครื่องมือกล — หน้าต่างยืนยัน': 'D5', 'ลบเครื่องมือกลแล้ว — เหลือการ์ดเดียว': 'D5', 'รหัสทรัพย์สินเป็นของคันอื่น — ถามก่อนย้ายเครื่อง': 'D8', 'ย้ายเครื่องมือกลสำเร็จ — การ์ดและประวัติการตรวจ ปจ.2 มาอยู่คันนี้': 'D5', 'กดดูประวัติ — popup ประวัติการตรวจ ปจ.2 แท็บต่อเครื่อง ล่าสุดและย้อนหลัง 1 ครั้ง': 'D5', 'ผู้รับจ้าง — ไม่เห็นข้อมูลการเงินและสัญญา บัตรเติมน้ำมัน และแท็บการเติมเชื้อเพลิง': 'D5' },
   S12: { 'Step 2 สรุปงานก่อนปิดงาน — เลือกเก็บตัวอย่าง ใส่ผลการทดสอบได้ (ถ้ามี)': 'A1', 'ปิดงานโดยยังไม่มีผล — ป้ายรอผลตรวจน้ำมัน': 'D1', 'กดปุ่ม … ของยานพาหนะ — ดูรายละเอียด': 'A3', 'หน้างานรายคัน — ส่วนผลการทดสอบยังว่าง': 'D2', 'กดบันทึกโดยยังไม่เลือกผล': 'Q2', 'เลือกผล + แนบไฟล์ (ถ้ามี)': 'A4', 'บันทึกสำเร็จ — แสดงผลที่บันทึก แก้ได้ภายหลัง': 'D3', 'กลับหน้าแผนเดินทาง — ป้ายน้ำมันไม่ผ่าน': 'D4' },
   S18: { 'ต้นทุนการบำรุงรักษา + Summary': 'D2 D3', 'ดาวน์โหลด Excel แล้ว': 'A3' },
   S19: { 'เมนู "…" → แก้ไข': 'A1', 'รายละเอียดแผน — ส่งกลับแก้ไข': 'A1', 'ฟอร์มแก้ไข Prefield ข้อมูลที่สร้างไว้': 'D3', 'เอาภาคหรือตัวกรองออก — ยานพาหนะที่จัดไว้แล้วยังอยู่': 'D4', '“ยกเลิก” → ยืนยันการออก กรณีที่มีการแก้ไขเกิดขึ้น': 'D5', 'ยืนยันการแก้ไขแผน': 'D6', 'บันทึกไม่สำเร็จ': 'D7', 'บันทึกสำเร็จ — รออนุมัติ': 'D8', 'แผนอนุมัติแล้ว — เมนู "…" → แก้ไข': 'A1', 'แผนอนุมัติแล้ว — ฟอร์มแก้ไขแผน กล่องแผนนี้อนุมัติแล้ว แก้ได้เฉพาะยานพาหนะที่ยังดำเนินการไม่เสร็จ': 'D3', 'แผนดำเนินการแล้ว — เมนู "…" ดูรายละเอียดอย่างเดียว': 'D2' },
