@@ -905,7 +905,7 @@ function comboAt(scr, anchor, items) {   // Dropdown list ใต้ช่อง�
   const rows = l.children.filter(n => n.name === 'Dropdown list item');
   rows.forEach((it, i) => {
     if (i >= items.length) { it.visible = false; return; }
-    setProps(it, { State: items[i][2] ? 'Selected' : 'Default' });
+    setProps(it, { State: items[i][3] ? 'Disabled' : items[i][2] ? 'Selected' : 'Default' });   // [3] = แถวบอก (พิมพ์อย่างน้อย 3 ตัวอักษร · ไม่พบ) 2 ธ.ค. 2569
     setProps(it, { Text: items[i][0], 'Supporting text': items[i][1] || '', Avatar: false, 'Supporting 2': false, Supporting: !!items[i][1] });   // ไม่ส่งบรรทัดรอง = แถวเดียว (เลือกรถ: ทะเบียนอย่างเดียว · ยกจาก Overhaul R24)
   });
   const sc = find(l, 'Vertical scrollbar'); if (sc) sc.visible = items.length > rows.length;   // รายการเกินแถวของไลบรารี (5) = คง scrollbar ไว้ (5 พ.ย. 2569 เขตของหลายภาค)
