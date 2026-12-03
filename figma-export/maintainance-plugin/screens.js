@@ -24,7 +24,7 @@ const DIRECT = ['Sidebar navigation', 'Header navigation', 'Page header', 'Secti
   'cloud_upload-24-300-round', 'stylus-24-300-round', 'check-24-300-round', 'quick_reference_all-24-300-round', 'description-24-300-round', 'Dropdown menu',
   'Mobile table', 'Bottom sheet header', 'Bottom sheet footer', 'Modal header', 'Modal footer', 'Tabs', 'Notification card', 'Horizontal radio groups', 'Checkbox text card',
   'Side panel header', 'Side panel footer', 'Empty state/Search not found',   // 12 พ.ย. 2569 ถอด Rating · Featured icon (S27 แบบประเมินความพึงพอใจย้ายไป satisfaction-plugin R105)
-  'Progress steps', 'Mobile progress steps'];   // S10 ขั้นตอนบำรุงรักษา 2 ขั้น (รีวิว 5 พ.ย. 2569 · R70) ตาม 5.2 Vehicle Management ของ UI Release#2 · S24 แผงตัวกรอง + ไม่พบข้อมูล ตาม Vehicle list ของ UI Release#2 (4 พ.ย. 2569)
+  'Progress steps', 'Mobile progress steps', 'keyboard_arrow_left-20-400-round'];   // 3 ธ.ค. 2569 ปุ่มเดือนก่อนของปฏิทินแผนงาน S28   // S10 ขั้นตอนบำรุงรักษา 2 ขั้น (รีวิว 5 พ.ย. 2569 · R70) ตาม 5.2 Vehicle Management ของ UI Release#2 · S24 แผงตัวกรอง + ไม่พบข้อมูล ตาม Vehicle list ของ UI Release#2 (4 พ.ย. 2569)
 const NESTED = ['_Dropdown menu item', 'Nav button', 'Tab item', 'Sort icon', 'Badge outline with remove icon', 'Button groups pagination item', 'Tertiary brand button', 'Primary danger button',
   '_Content item base', '_File upload item base', 'List with checkbox item', 'List header item', 'Checkbox', 'Badge outline', 'Mobile table item', 'Table cell', 'Table header cell', 'Radio button', '_Notification item base', 'Status',
   'star-24-300-round'];   // 12 พ.ย. 2569 ถอด _Rating star base และไอคอนหัวด้าน call groups search_check ของ S27 (ย้ายไป satisfaction-plugin R105) · star = ไอคอนนำปุ่ม "ประเมินความพึงพอใจ" ของ S13 L.5 (12 พ.ย. 2569 รอบ 2 ตามเว็บ) นำเข้าไม่ได้ = ปุ่มไม่มีไอคอน
@@ -1926,6 +1926,16 @@ async function partAddModal(scr, filled, o) {
       .concat(o.src ? [dropdown('แหล่งที่มา', o.src, { placeholder: 'เลือกแหล่งที่มา' })] : [],
         o.src === 'ร้านค้า' ? [row('Row', [field('ชื่อร้านค้า', filled ? SHOP_PART[1].sub : '', { placeholder: 'ระบุชื่อร้านค้า', optional: true }), field('ราคาต่อหน่วย (บาท)', filled ? SHOP_PART[2] : '', { placeholder: '0', optional: true })])] : []) });
 }
+/* แก้ไขอะไหล่ที่เพิ่มเองในขั้นสรุปงาน (3 ธ.ค. 2569 BACKLOG 117 (v2) เว็บ PartEditModal extra + added) — ชื่ออะไหล่ · รหัสอะไหล่ (ถ้ามี) · จำนวนที่ใช้จริง + หน่วย · แหล่งที่มา (ดำเนินการเอง) · จำนวนอะไหล่เก่า + หมายเหตุ (ถ้ามี) */
+async function addedEditModal(scr, r, o) {
+  o = o || {};
+  const src = r[1] && typeof r[1] === 'object' ? r[1] : null;
+  await popupModal(scr, { title: 'แก้ไขอะไหล่ · ' + r[0], ok: 'บันทึก',
+    body: [field('ชื่ออะไหล่', r[0], { placeholder: 'ระบุชื่ออะไหล่' }), field('รหัสอะไหล่', '', { placeholder: 'ระบุรหัสอะไหล่', optional: true }),
+      row('Row', [field('จำนวนที่ใช้จริง', r[4], { placeholder: '0' }), dropdown('หน่วย', 'ชิ้น', { placeholder: 'เลือกหน่วย' })])]
+      .concat(!o.hire && src ? [dropdown('แหล่งที่มา', src.text, { placeholder: 'เลือกแหล่งที่มา' }), row('Row', [field('ชื่อร้านค้า', src.sub, { placeholder: 'ระบุชื่อร้านค้า', optional: true }), field('ราคาต่อหน่วย (บาท)', r[2], { placeholder: '0', optional: true })])] : [],
+        [row('Row', [field('จำนวนอะไหล่เก่า', r[8], { placeholder: '0' }), field('หมายเหตุ', '', { placeholder: 'ระบุหมายเหตุ', optional: true })])]) });
+}
 const PART_DEL_CONFIRM = (w) => ({ danger: true, title: 'ยืนยันการเอาอะไหล่ออก', sub: w[1] + ' จะถูกเอาออกจากยานพาหนะคันนี้', cancel: 'ยกเลิก', ok: 'เอาออก' });
 /* (5 พ.ย. 2569 รีวิว S10: เนื้อหาหน้าปิดงานย้ายเป็น Step 2 สรุปงานก่อนปิดงาน ของ stepPage — มีแถบขั้นตอนด้านบน เนื้อหายังไล่ยาวหน้าเดียว)
    ปิดงาน = หน้าเดียวไล่ยาว ไม่มี stepper ไม่มีส่วนภาพ (3 พ.ย. 2569 เจ้าของงานวางข้อความเฟรม "รายงานปิดงาน" ของงานซ่อม: "หน้าปิดงานอยากได้สไตล์แบบนี้ ยังไม่ต้องมีเพิ่มรูป และไม่ต้องมี stepper")
@@ -1939,6 +1949,10 @@ const CLOSE_PARTS = [   // ชื่ออะไหล่ · แหล่งท�
   ['ไส้กรองน้ำมันเครื่อง', 'คลัง', '-', '2', '2', '-', '0', '-', '2', ''],
   ['ไส้กรองอากาศ', 'คลัง', '-', '2', '1', '-', '1', '-', '1', 'ไส้กรองเดิมอีกลูกยังใช้ได้']];
 const SHOP_PART = ['โอริง', { text: 'ร้านค้า', sub: 'ร้านตัวอย่าง' }, '150', '0', '2', '300', '0', '0', '0', ''];   // อะไหล่นอกแผนที่ซื้อจากร้านค้า (ค่าสมมติ)
+const HIRE_ADDED = ['โอริง', '-', '-', '0', '2', '-', '0', '-', '0', ''];   // 3 ธ.ค. 2569 BACKLOG 117 (v2) อะไหล่ที่ผู้รับจ้างเพิ่มด้วย "เพิ่มรายการ" (ใบจ้างไม่มีแหล่งที่มาและราคา)
+const ADDED_NAMES = new Set([SHOP_PART[0]]);   // HIRE_ADDED ชื่อเดียวกัน   // แถวที่เพิ่มด้วย "เพิ่มรายการ" = มีไอคอนลบ · แถวอะไหล่ตามแผนมีแค่ไอคอนแก้ไข (เว็บ ClosePage rowActs)
+const CLOSE_ROW_ICONS = (r) => ({ icons: ADDED_NAMES.has(r[0]) ? ['stylus-24-300-round', 'delete-24-300-round'] : ['stylus-24-300-round'] });
+const ADDED_DEL_CONFIRM = (name) => ({ danger: true, title: 'ยืนยันการเอาอะไหล่ออก', sub: name + ' จะถูกเอาออกจากรายการสภาพวัสดุอะไหล่', cancel: 'ยกเลิก', ok: 'เอาออก' });
 const CLOSE_USED = Object.fromEntries(CLOSE_PARTS.map(r => [r[0], +r[4]]));   // ใช้จริงของคันที่ปิดงานแล้ว 1 คัน (อะไหล่ของแผนเดินทาง)
 const CLOSE_PART_HEADS = ['ชื่ออะไหล่', 'แหล่งที่มา', 'ราคาต่อหน่วย', 'จำนวนที่เบิก', 'จำนวนที่ใช้', 'ราคารวมที่ใช้', 'จำนวนที่คืน', 'ราคารวมที่คืน', 'จำนวนอะไหล่เก่า', 'หมายเหตุ'], CLOSE_PART_W = [180, 100, 128, 116, 156, 128, 116, 134, 142, 0];
 const CLOSE_DOCS_REPAIR = ['บันทึกสั่งงาน/สำเนาบันทึกสั่งงาน', 'บันทึกรับงานเข้างาน', 'ใบเบิกของ', 'ใบส่งของคลัง', 'สำเนาอนุมัติหลักการจัดซื้อ', 'สำเนาบิลส่งของเรื่องจัดซื้อ', 'สำเนาอนุมัติหลักการจัดจ้าง', 'สำเนาบิลส่งของเรื่องจัดจ้าง',
@@ -1971,12 +1985,12 @@ async function closeParts(rows, filled, noPrice) {
   const keep = CLOSE_PART_HEADS.map((_, i) => i).filter(i => !noPrice || CLOSE_PRICE_COLS.indexOf(i) < 0);
   const head = await section('รายการสภาพวัสดุอะไหล่', { badge: rows.length });
   const more = btn('Secondary button', 'เพิ่มรายการ', { icon: 'add-24-300-round' });
-  if (MOB) {
-    const cols = keep.map(i => [CLOSE_PART_HEADS[i], CLOSE_PART_W[i], i ? 'Text' : 'Lead text']);
-    return col('Section', [head, await tblShort(cols, rows.map(r => { const x = val(r); return keep.map(i => x[i]); })), more], 16);
+  if (MOB) {   // 3 ธ.ค. 2569 BACKLOG 117 (v2) ไอคอนแก้ไขทุกแถว ลบเฉพาะแถวที่เพิ่มเอง (มือถือเป็นไอคอนบนการ์ด)
+    const cols = keep.map(i => [CLOSE_PART_HEADS[i], CLOSE_PART_W[i], i ? 'Text' : 'Lead text']).concat([['', 104]]);
+    return col('Section', [head, await tblShort(cols, rows.map(r => { const x = val(r); return keep.map(i => x[i]).concat([CLOSE_ROW_ICONS(r)]); })), more], 16);
   }
   const data = rows.map(val);
-  const t = numTable(keep.map(i => [CLOSE_PART_HEADS[i], CLOSE_PART_W[i]]), data.map(r => keep.map(i => r[i])), keep.indexOf(4));
+  const t = numTable(keep.map(i => [CLOSE_PART_HEADS[i], CLOSE_PART_W[i]]).concat([['', 104]]), data.map((r, k) => keep.map(i => r[i]).concat([CLOSE_ROW_ICONS(rows[k])])), keep.indexOf(4));
   return col('Section', [head, t, more], 16);
 }
 /* เอกสารปิดงาน (30 พ.ย. 2569 BACKLOG 108 (v2) เจ้าของงาน "แก้ไขเอกสารปิดงานต้องไม่มีเอกสารตัวอย่าง ให้เพิ่ม และเป็น modal เพิ่มเอกสาร และอัพโหลดเอกสาร") — เริ่มว่าง (Empty state) · ปุ่มเพิ่มเอกสารเปิดหน้าต่าง docModal (ชื่อเอกสาร + File upload)
@@ -2281,7 +2295,7 @@ async function stepPage(name, o) {
     nodes.push(
       col('Section', [await section('ข้อมูลเอกสาร'), kv([['เลขที่งาน', P[0]], ['หน่วยงานผู้ใช้บริการ', c[2]], ['ชื่องาน', 'บำรุงรักษา' + typeOf(c) + ' ' + c[1] + ' ทะเบียน ' + c[0] + ' ณ ' + tripLoc(i, t.locs)], ['วันที่รับงาน', JOB_START.slice(0, 10)], ['วันที่เสร็จงาน', JOB_END.slice(0, 10)]])], 16),
       col('Section', [await section('บันทึกข้อตกลงลูกค้า'), kv([['ติดต่อลูกค้าชื่อ', SIGN_OWNER], ['ตำแหน่ง', 'หัวหน้าแผนก ' + c[2]], ['เมื่อวันที่', t.d1], ['เบอร์โทรศัพท์', tripPhone(i, t.phones)], ['ความต้องการลูกค้า', 'บำรุงรักษาตามแผน ณ ' + tripLoc(i, t.locs)]])], 16),
-      await closeParts(CLOSE_PARTS.filter((r, k) => k > 0 || oil !== 0).concat(o.shop ? [SHOP_PART] : []), o.filled, h));   // ใบจ้าง: ไม่มีคอลัมน์ราคา (R87)
+      await closeParts(CLOSE_PARTS.filter((r, k) => k > 0 || oil !== 0).concat(o.shop ? [h ? HIRE_ADDED : SHOP_PART] : []), o.filled, h));   // ใบจ้าง: ไม่มีคอลัมน์ราคา (R87)
     if (!h) nodes.push(await closeCosts(o.filled, o.budget));
     else nodes.push(col('Section', [await section('ค่าใช้จ่ายของยานพาหนะคันนี้ (บาท)'),   // 24 พ.ย. 2569 ค่าจ้างจากแผนเดินทาง (S9) แก้ไม่ได้ · ปิดงานแทน (S10) มีค่าเดินทางบังคับ · ผู้รับจ้าง (S23) ค่าจ้างช่องเดียว
       row('Row', [field('ค่าจ้าง (บาท)', tripWage(i), { state: 'Disabled', placeholder: '-' }), v ? frame('Spacer', 'VERTICAL') : field('ค่าเดินทาง (บาท)', o.filled ? HIRE_COST.travel : '', { placeholder: '0', error: o.errors ? 'กรุณาระบุค่าเดินทาง' : '' })], { gap: 24 })], 16));   // ใบจ้าง: ไม่มีงบที่ตัด ศูนย์ต้นทุน เบี้ยเลี้ยง ที่พัก (R87)
@@ -2311,6 +2325,8 @@ async function stepPage(name, o) {
   }
   if (o.partAdd) await partAddModal(scr, o.partAdd === 'filled', { src: o.src || 'คลัง', sample: [SHOP_PART[0], '', '2', 'ชิ้น'] });   // 30 พ.ย. 2569 BACKLOG 108 (v2)
   if (o.docAdd) await docModal(scr, o.docAdd === 'filled');
+  if (o.addedEdit) await addedEditModal(scr, h ? HIRE_ADDED : SHOP_PART, { hire: h });   // 3 ธ.ค. 2569 BACKLOG 117 (v2)
+  if (o.addedDel) await confirm(scr, ADDED_DEL_CONFIRM((h ? HIRE_ADDED : SHOP_PART)[0]));
   if (o.modal === 'cannot') await cannotModal(scr, i, { reason: o.reason, used: step === 2 ? CANNOT_USED : null, errors: o.cannotErrors });
   return scr;
 }
@@ -3755,6 +3771,83 @@ const S1_SUBS = [
     ['กดเรียงทะเบียน — น้อยไปมาก', () => planForm('S1 เรียงทะเบียน', { values: FILLED, alloc: {}, q: 0, pick: { sort: { col: 0, dir: 'Down' } } })],
     ['กดเรียงยี่ห้อ/รุ่น — น้อยไปมาก', () => planForm('S1 เรียงยี่ห้อรุ่น', { values: FILLED, alloc: {}, q: 0, pick: { sort: { col: 1, dir: 'Down' } } })]]]
 ];
+
+/* ---------- S28 ปฏิทินแผนงาน (3 ธ.ค. 2569 BACKLOG 116 (v2) · เว็บ app/calendar · userflow Scenario 28 · COMPOSED.md "ปฏิทินแผนงาน S28") ----------
+   ไลบรารีมีแค่ Date picker (เลือกวัน) ไม่มีปฏิทินแสดงงาน ⇒ ประกอบจากชิ้นไลบรารีล้วน ไม่วาดรูปทรงเอง (R106 ไม่ต้องยกเว้น):
+   หัววัน = Table header cell · ช่องวัน = Table cell (เสาร์ อาทิตย์ Alternating fills · วันนี้ = Badge สีหลัก) · แถบแผนเดินทาง = Pill outline สีตามสถานะ ยืดตามช่วงวัน วางทับแถวสัปดาห์
+   แถบเดือน = Secondary button ไอคอน (เดือนก่อน/ถัดไป) + "เดือนนี้" · ช่อง "แผน" = Input dropdown · มุมมอง = Tabs ปฏิทิน / รายการ (มือถือรายการอย่างเดียว) · หน้าต่างแผนเดินทาง = popupModal + kv + ตารางรายคัน
+   ข้อมูล = ชุดเดียวกับเว็บ S28 (กบผ. · วันนี้ 10/11/2569 · TRIP_1 ปิดงานคันแรกแล้ว = ดำเนินการ · TRIP_2 รออนุมัติ) */
+const CAL_ST = { review: TST.review, returned: TST.returned, approved: TST.approved, active: ['ดำเนินการ', 'Info'], done: ['เสร็จสิ้น', 'Gray'] };
+const CAL_ORDER = ['review', 'returned', 'approved', 'active', 'done'];
+const CAL_DAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+const CAL_MR = 'MRZ7000001', CAL_TODAY = 10, CAL_LANE = 28;
+const CAL_ITEMS = [{ t: TRIP_1, st: 'active', jobs: { [TRIP_1.sel[0]]: 'done' } }, { t: TRIP_2, st: 'review' }];
+const CAL_MONTHS = { nov: { label: 'พฤศจิกายน 2569', first: 0, days: 30, prevDays: 31 }, dec: { label: 'ธันวาคม 2569', first: 2, days: 31, prevDays: 30 } };
+const calWeeks = (m) => { const out = []; let w = []; for (let k = 0; k < 42; k++) { const d = k - m.first + 1; w.push(d < 1 ? { d: m.prevDays + d, out: true } : d > m.days ? { d: d - m.days, out: true } : { d }); if (w.length === 7) { out.push(w); w = []; if (d >= m.days) break; } } return out; };
+const calInMonth = (m) => m === CAL_MONTHS.nov ? CAL_ITEMS : [];
+const calCars = (items) => items.reduce((n, x) => n + x.t.sel.length, 0);
+const calSpan = (x) => [+x.t.d1.slice(0, 2), +x.t.d2.slice(0, 2)];
+function calLegend() { const r = row('สีของสถานะ', CAL_ORDER.map(k => pill(CAL_ST[k][0], CAL_ST[k][1])), { gap: 12, hug: true, keep: true }); return r; }
+function calGrid(m, items) {
+  const g = frame('ปฏิทินแผนเดินทาง', 'VERTICAL', { gap: 0 });
+  add(g, row('หัววัน', CAL_DAYS.map(d => inst('Table header cell', { Checkbox: 'False' }, { Text: d, 'Sort icon': false, 'Header text': true })), { gap: 0, keep: true }), 'h');
+  const weeks = calWeeks(m), bars = [];
+  weeks.forEach((wk, wi) => {
+    const r = frame('สัปดาห์ ' + (wi + 1), 'HORIZONTAL', { gap: 0 });
+    wk.forEach((c, di) => {
+      const dc = frame('วัน', 'VERTICAL', { gap: 0 }); r.appendChild(dc); dc.layoutGrow = 1;
+      const alt = di === 0 || di === 6 ? 'True' : 'False', cell = inst('Table cell', { Style: 'Text', 'Alternating fills': alt });
+      add(dc, cell, 'h'); fillCell(cell, !c.out && c.d === CAL_TODAY && m === CAL_MONTHS.nov ? { pill: [String(c.d), 'Brand'] } : String(c.d), 'Text', alt);
+      dc.primaryAxisSizingMode = 'FIXED'; dc.resize(dc.width, 56 + 2 * CAL_LANE + 8);
+    });
+    items.forEach((x, lane) => {
+      const [a, b] = calSpan(x), days = wk.map(c => c.out ? -1 : c.d), from = days.findIndex(d => d >= a && d <= b);
+      if (from < 0) return; let to = from; while (to < 6 && days[to + 1] >= a && days[to + 1] <= b) to++;
+      const p = pill(x.t.name + ' · ' + x.t.sel.length + ' คัน', CAL_ST[x.st][1]); r.appendChild(p); p.layoutPositioning = 'ABSOLUTE';
+      bars.push({ p, r, from, to, lane });
+    });
+    add(g, r, 'h');
+  });
+  return { g, bars };
+}
+function calPlace(bars) { bars.forEach(({ p, r, from, to, lane }) => { const w = r.width / 7; p.x = from * w + 4; p.y = 56 + lane * CAL_LANE + 4; p.resize(Math.max(40, (to - from + 1) * w - 8), p.height); }); }
+async function calList(m, items) {
+  if (!items.length) { const es = inst('Empty state/Data empty'); await text(es, 'Text', 'ยังไม่มีแผนเดินทางใน' + m.label); await text(es, 'Supporting text', 'แผนเดินทางที่สร้างจากหน้าไตรมาสจะแสดงตามช่วงวันเดินทาง'); const a = find(es, 'Actions'); if (a) a.visible = false; return es; }
+  return tblShort([['ช่วงวันเดินทาง', 220], ['แผนเดินทาง', 0, 'Lead text'], ['ยานพาหนะ (คัน)', 120], ['สถานะ', 160, 'Badge'], ['', 72]],
+    items.map(x => [{ text: x.t.d1 + ' - ' + x.t.d2, sub: 'ไตรมาส 1' }, { text: x.t.name, sub: CAL_MR + ' · ' + tripBy(x.t) }, String(x.t.sel.length), { pill: CAL_ST[x.st] }, GO]));
+}
+/* o.month = 'nov' | 'dec' · o.list = แท็บรายการ · o.planOpen = รายการแผนเปิด · o.open = ลำดับใน CAL_ITEMS เปิดหน้าต่างแผนเดินทาง · o.noGo = บทบาทที่ไม่มีหน้าให้ไปต่อ (ไม่มีปุ่มเปิดแผนเดินทาง) */
+async function calPage(name, o) {
+  o = o || {};
+  const m = CAL_MONTHS[o.month || 'nov'], items = calInMonth(m), asList = MOB || o.list;
+  const { scr, page } = await shell(name, { title: 'ปฏิทินแผนงาน', root: 'ปฏิทินแผนงาน', crumbs: [] });
+  const prev = btn('Secondary button', '', { icon: 'keyboard_arrow_left-20-400-round', size: MOB ? 'lg' : 'md' }), next = btn('Secondary button', '', { icon: 'keyboard_arrow_right-20-400-round', size: MOB ? 'lg' : 'md' });
+  [prev, next].forEach(b => { const tx = find(b, 'Text'); if (tx) tx.visible = false; });
+  const monthBox = inst('Input label', {}, { 'Label text': m.label, Optional: false, 'Info icon': false });
+  const nav = row('แถบเดือน', [prev, monthBox, next, btn('Secondary button', 'เดือนนี้', { size: MOB ? 'lg' : 'md' })], { gap: 12, hug: true, keep: true, align: 'CENTER' });
+  const planDd = dropdown('แผน', 'ทั้งหมด', {}), sum = inst('Input label', {}, { 'Label text': 'แผนเดินทาง ' + items.length + ' รายการ · ยานพาหนะ ' + calCars(items) + ' คัน', Optional: false, 'Info icon': false });
+  const right = MOB ? col('ตัวกรอง', [planDd, sum], 8) : row('ตัวกรอง', [planDd, sum], { gap: 16, align: 'MAX' });
+  const nodes = [MOB ? col('แถบเครื่องมือ', [nav, right], 16) : row('แถบเครื่องมือ', [nav, right], { gap: 16, align: 'MAX' })];
+  if (!MOB) nodes.push(await tabs([['ปฏิทิน'], ['รายการ', items.length]], o.list ? 1 : 0));
+  let bars = [];
+  if (asList) nodes.push(await calList(m, items)); else { const r = calGrid(m, items); bars = r.bars; nodes.push(r.g); }
+  nodes.push(calLegend());
+  add(page, col('Content', nodes, 24), 'h');
+  calPlace(bars);
+  if (o.planOpen) {
+    const dl = inst('Dropdown list'); overlay(scr, dl, 0, 0);
+    const sb = scr.absoluteBoundingBox, ab = planDd.absoluteBoundingBox; if (sb && ab) { dl.x = ab.x - sb.x; dl.y = ab.y - sb.y + ab.height + 4; }
+  }
+  if (o.open != null) {
+    const x = CAL_ITEMS[o.open];
+    const carRows = x.t.sel.map(i => [{ text: TRIP_CARS[i][0], sub: TRIP_CARS[i][2] }, workRange(i, x.t).join(' - '), x.st === 'review' ? '-' : { pill: WSTAT[(x.jobs || {})[i] || 'todo'] }]);
+    await popupModal(scr, { w: 800, title: x.t.name, sub: CAL_MR + ' · ไตรมาส 1 · ' + x.t.d1 + ' - ' + x.t.d2, ok: o.noGo ? null : 'เปิดแผนเดินทาง', cancel: 'ปิด',
+      body: [kv([['แผน', CAL_MR], ['ไตรมาส', '1'], ['ช่วงวันเดินทาง', x.t.d1 + ' - ' + x.t.d2], ['รูปแบบดำเนินการ', tripBy(x.t)], ['ยานพาหนะ', x.t.sel.length + ' คัน'], ['สถานะ', CAL_ST[x.st][0]]], 3),
+        await tblShort([['ทะเบียน', 200], ['วันดำเนินการ', 0], ['สถานะงาน', 190]], carRows)] });
+  }
+  return scr;
+}
+
 const SCENARIOS = [
   /* S1 = เรื่องย่อย S1_SUBS (R108 R109 · 12 พ.ย. 2569 · ฉบับ 3 R111 R112 13 พ.ย. 2569) — ประวัติแบบ A (5 พ.ย. 2569) R77 R75 R93 R104 อยู่ใน component-rules.md */
   ['S1 · ผู้สร้างแผน สร้างแผนบำรุงรักษาประจำปี และเพิ่มยานพาหนะเข้าไตรมาส', S1_SUBS.flatMap(x => x[1])],
@@ -3850,7 +3943,9 @@ const SCENARIOS = [
     ['ยานพาหนะในแผนเดินทางแล้ว เลือกดูรายละเอียด — มีวันดำเนินการ อ่านอย่างเดียว', async () => { const s = await tripList('S6 ดูรายละเอียดยานพาหนะในแผนเดินทาง', { trips: [tripAs(TRIP_1, 'approved')] }); const i = TRIP_1.sel[0], w = workRange(i, TRIP_1); await viewModal(s, 'รายละเอียดยานพาหนะในแผนเดินทาง · ' + TRIP_CARS[i][0], [{ label: 'เบอร์ติดต่อ', value: tripPhone(i, TRIP_1.phones || {}) }, { label: 'ผู้ดูแลยานพาหนะ', value: tripCtrl(i, TRIP_1.phones || {}) }, { label: 'สถานที่บำรุงรักษา', value: tripLoc(i, TRIP_1.locs || {}) }, { label: 'วันดำเนินการ', value: w[0] + ' - ' + w[1] }]); return s; }],
     ['กดเพิ่มยานพาหนะ แล้วกดเรียงทะเบียน — น้อยไปมาก', async () => { const s = await tripList('S6 เรียงทะเบียนน้อยไปมาก', { trips: [] }); await tripCarModal(s, { cars: Q_EXTRA, pool: Q_EXTRA.map((_, i) => i), pagination: { shown: Q_EXTRA.length, total: Q_EXTRA_TOTAL }, title: 'เพิ่มยานพาหนะเข้า' + NOW_Q, okText: 'เพิ่มเข้า' + NOW_Q, sort: { col: 0, dir: 'Down' } }); return s; }],
     ['กดเรียงทะเบียนอีกครั้ง — มากไปน้อย', async () => { const s = await tripList('S6 เรียงทะเบียนมากไปน้อย', { trips: [] }); await tripCarModal(s, { cars: Q_EXTRA, pool: Q_EXTRA.map((_, i) => i), pagination: { shown: Q_EXTRA.length, total: Q_EXTRA_TOTAL }, title: 'เพิ่มยานพาหนะเข้า' + NOW_Q, okText: 'เพิ่มเข้า' + NOW_Q, sort: { col: 0, dir: 'Up' } }); return s; }],
-    ['กดเรียงยี่ห้อ/รุ่น — น้อยไปมาก', async () => { const s = await tripList('S6 เรียงยี่ห้อรุ่น', { trips: [] }); await tripCarModal(s, { cars: Q_EXTRA, pool: Q_EXTRA.map((_, i) => i), pagination: { shown: Q_EXTRA.length, total: Q_EXTRA_TOTAL }, title: 'เพิ่มยานพาหนะเข้า' + NOW_Q, okText: 'เพิ่มเข้า' + NOW_Q, sort: { col: 1, dir: 'Down' } }); return s; }]]],   // 26 พ.ย. 2569 ไฟล์ 34 · BACKLOG ข้อ 103 ฟอร์มแผนเดินทางถามก่อนเอายานพาหนะออก ต่อท้ายบล็อก รหัสเดิมไม่เลื่อน
+    ['กดเรียงยี่ห้อ/รุ่น — น้อยไปมาก', async () => { const s = await tripList('S6 เรียงยี่ห้อรุ่น', { trips: [] }); await tripCarModal(s, { cars: Q_EXTRA, pool: Q_EXTRA.map((_, i) => i), pagination: { shown: Q_EXTRA.length, total: Q_EXTRA_TOTAL }, title: 'เพิ่มยานพาหนะเข้า' + NOW_Q, okText: 'เพิ่มเข้า' + NOW_Q, sort: { col: 1, dir: 'Down' } }); return s; }],
+    // 3 ธ.ค. 2569 BACKLOG 120 (v2) ใบจ้าง: หน้าต่างดูรายละเอียดมีค่าจ้างรายคันจากแผนเดินทาง (เว็บ quarter/trips TripCarEditModal view wage) — ต่อท้าย รหัสจอเดิมไม่เลื่อน
+    ['ยานพาหนะในใบจ้าง เลือกดูรายละเอียด — มีวันดำเนินการ และค่าจ้างจากแผนเดินทาง อ่านอย่างเดียว', async () => { const s = await tripList('S6 ดูรายละเอียดยานพาหนะในใบจ้าง', { trips: [tripAs(TRIP_1, 'approved'), HIRE_T] }); const i = TRIP_V.sel[0], w = workRange(i, TRIP_V); await viewModal(s, 'รายละเอียดยานพาหนะในแผนเดินทาง · ' + TRIP_CARS[i][0], [{ label: 'เบอร์ติดต่อ', value: tripPhone(i, TRIP_V.phones || {}) }, { label: 'ผู้ดูแลยานพาหนะ', value: tripCtrl(i, TRIP_V.phones || {}) }, { label: 'สถานที่บำรุงรักษา', value: tripLoc(i, TRIP_V.locs || {}) }, { label: 'วันดำเนินการ', value: w[0] + ' - ' + w[1] }, { label: 'ค่าจ้าง (บาท)', value: tripWage(i) }]); return s; }]]],   // 26 พ.ย. 2569 ไฟล์ 34 · BACKLOG ข้อ 103 ฟอร์มแผนเดินทางถามก่อนเอายานพาหนะออก ต่อท้ายบล็อก รหัสเดิมไม่เลื่อน
   ['S7 · ผู้อนุมัติ ตรวจสอบและอนุมัติแผนเดินทาง', [
     ['รายการแผนเดินทางรออนุมัติ', () => tripReviewList('S7 รออนุมัติ', [TRIP_1, TRIP_V, TRIP_OTHER])],
     ['รายละเอียดแผนเดินทาง — ปุ่มส่งกลับแก้ไขและอนุมัติที่หัวหน้า', () => tripReview('S7 รายละเอียด', {})],   // 20 พ.ย. 2569 แบบ Overhaul ถาวร (ตาม S2)
@@ -3937,7 +4032,10 @@ const SCENARIOS = [
     ['Step 2 — เพิ่มอะไหล่จากร้านค้าแล้ว ตารางแสดงแหล่งที่มาและราคา', () => stepPage('S10 อะไหล่จากร้านค้า', { step: 2, filled: true, shop: true })],
     ['Step 2 — กดเพิ่มเอกสาร หน้าต่างเพิ่มเอกสาร', () => stepPage('S10 เพิ่มเอกสาร', { step: 2, docAdd: true })],
     ['Step 2 — ระบุชื่อเอกสารและอัปโหลดไฟล์แล้ว ปุ่มเพิ่มกดได้', () => stepPage('S10 เพิ่มเอกสารครบ', { step: 2, docAdd: 'filled' })],
-    ['Step 2 — เพิ่มเอกสารแล้ว รายการเอกสารแก้ไข ลบได้', () => stepPage('S10 มีเอกสารปิดงาน', { step: 2, docs: [DOC_SAMPLE] })]]],
+    ['Step 2 — เพิ่มเอกสารแล้ว รายการเอกสารแก้ไข ลบได้', () => stepPage('S10 มีเอกสารปิดงาน', { step: 2, docs: [DOC_SAMPLE] })],
+    // 3 ธ.ค. 2569 BACKLOG 117 (v2) แก้ไขและเอาออกอะไหล่ที่เพิ่มเองตอนปิดงาน — ต่อท้าย รหัสจอเดิมไม่เลื่อน
+    ['Step 2 — กดไอคอนแก้ไขแถวที่เพิ่มเอง — หน้าต่างแก้ไขอะไหล่', () => stepPage('S10 แก้ไขอะไหล่ที่เพิ่มเอง', { step: 2, filled: true, shop: true, addedEdit: true })],
+    ['Step 2 — กดไอคอนลบแถวที่เพิ่มเอง — ยืนยันการเอาอะไหล่ออก', () => stepPage('S10 เอาอะไหล่ที่เพิ่มเองออก', { step: 2, filled: true, shop: true, addedDel: true })]]],
   // S11 กบค. ตรวจรับงานรายคันของผู้รับจ้าง — ตัดออกทั้ง scenario 4 พ.ย. 2569 (เจ้าของงาน "อยากตัด scen ผู้รับจ้าง หรือ vendor ตรวจรับทีละคัน ออก") · บล็อก J ว่าง (BLOCK_OF) · ยังตัดอยู่ 10 พ.ย. 2569
   /* S23 ผู้รับจ้าง บันทึกงานรายคันและส่งตรวจงาน — ตัด 4 พ.ย. 2569 · เอากลับ 10 พ.ย. 2569 (R87) เจ้าของงาน _"scen s23 อยากปรับ ui ให้เหมือนกับ s10 แต่ว่า เงื่อนไขการมองเห็น เมนูต่างๆ ยังเป็นเหมือนเดิม"_
      UI ของ S10 ปัจจุบัน (ตัวนับ ตรวจแล้ว x/y · ปุ่มส่งออก · หน้างานรายคัน · Step 1 แบบตรวจตามประเภท R86 + วันดำเนินการ R83 + ลงนาม · Step 2 สรุปงานก่อนปิดงาน · toast ขวาบน R60)
@@ -3979,7 +4077,12 @@ const SCENARIOS = [
       ['กดตรวจรับ — ยืนยันตรวจรับงาน', async () => { const s = await vendorJob('S23 ยืนยันตรวจรับ', { st: 'wait', inspect: true, cost: 'filled' }); await confirm(s, HIRE_ACCEPT_CONFIRM(TRIP_CARS[HIRE_DONE])); return s; }],
       ['ตรวจรับงานแล้ว — งานเสร็จสิ้น ค่าจ้างและค่าเดินทางเข้าต้นทุน', async () => { const s = await vendorJob('S23 ตรวจรับแล้ว', { st: 'done', inspect: true }); notify(s, 'ตรวจรับงานแล้ว'); return s; }],
       ['กดส่งกลับแก้ไข — popup เหตุผลที่ส่งกลับ', () => vendorJob('S23 ส่งกลับให้ผู้รับจ้าง', { st: 'wait', inspect: true, back: 'filled' })],
-      ['ส่งกลับแล้ว — กลับหน้ารายละเอียดแผนเดินทาง', async () => { const s = await tripDetail('S23 ส่งกลับให้ผู้รับจ้างแล้ว', { trip: HIRE_T, st: Object.assign({}, HIRE_VENDOR, { [HIRE_DONE]: 'returned' }) }); notify(s, 'ส่งกลับให้ผู้รับจ้างแก้ไขแล้ว'); return s; }]] }]],
+      ['ส่งกลับแล้ว — กลับหน้ารายละเอียดแผนเดินทาง', async () => { const s = await tripDetail('S23 ส่งกลับให้ผู้รับจ้างแล้ว', { trip: HIRE_T, st: Object.assign({}, HIRE_VENDOR, { [HIRE_DONE]: 'returned' }) }); notify(s, 'ส่งกลับให้ผู้รับจ้างแก้ไขแล้ว'); return s; }]] },
+    // 3 ธ.ค. 2569 BACKLOG 117 (v2) แก้ไขและเอาออกอะไหล่ที่ผู้รับจ้างเพิ่มเองตอนปิดงาน — ต่อท้าย รหัสจอเดิมไม่เลื่อน
+    { path: 'อะไหล่ที่เพิ่มเองตอนปิดงาน', screens: [
+      ['Step 2 — เพิ่มรายการแล้ว ไอคอนแก้ไขทุกแถว ไอคอนลบเฉพาะแถวที่เพิ่มเอง', () => stepPage('S23 อะไหล่ที่เพิ่มเอง', { vendor: true, step: 2, filled: true, shop: true })],
+      ['กดไอคอนแก้ไขแถวที่เพิ่มเอง — หน้าต่างแก้ไขอะไหล่', () => stepPage('S23 แก้ไขอะไหล่ที่เพิ่มเอง', { vendor: true, step: 2, filled: true, shop: true, addedEdit: true })],
+      ['กดไอคอนลบแถวที่เพิ่มเอง — ยืนยันการเอาอะไหล่ออก', () => stepPage('S23 เอาอะไหล่ที่เพิ่มเองออก', { vendor: true, step: 2, filled: true, shop: true, addedDel: true })]] }]],
   ['S12 · ผู้ดำเนินการ บันทึกผลตรวจน้ำมันไฮดรอลิก', [   // 4 พ.ย. 2569 เลิก popup: ใส่ผลตอนปิดงาน (ถ้ามี) หรือภายหลังที่หน้ารายละเอียดงานรายคัน · ป้ายรอผลที่สถานะงาน
     ['Step 2 สรุปงานก่อนปิดงาน — เลือกเก็บตัวอย่าง ใส่ผลการทดสอบได้ (ถ้ามี)', () => stepPage('S12 Step 2 ผลการทดสอบ', { step: 2, filled: true })],   // 5 พ.ย. 2569 หน้าปิดงานเป็น Step 2 ของ S10
     ['ปิดงานโดยยังไม่มีผล — ป้ายรอผลตรวจน้ำมัน', async () => { const s = await tripDetail('S12 รอผลตรวจน้ำมัน', { st: JOB_MIX, oil: { [JOB_I]: 'wait' } }); notify(s, 'บันทึกงานบำรุงรักษาสำเร็จ'); return s; }],
@@ -4132,6 +4235,15 @@ const SCENARIOS = [
     ['เลือกดำเนินการบำรุงรักษา — ยืนยันนำยานพาหนะกลับมาบำรุงรักษาในไตรมาสเดิม', async () => { const s = await moveQuarter('S25 ยืนยันดำเนินการบำรุงรักษา', 0); await confirm(s, MAINT_CONFIRM()); return s; }],
     ['ดำเนินการบำรุงรักษาแล้ว — ยานพาหนะกลับเป็นยังไม่มีแผนเดินทาง รอเพิ่มเข้าแผนเดินทาง', async () => { const s = await tripList('S25 ดำเนินการบำรุงรักษาแล้ว', { trips: [Object.assign({}, JOB_T, { sel: JOB_T.sel.filter(i => i !== MOVE_I) })] }); notify(s, MAINT_TOAST()); return s; }]]],
   /* S27 แบบประเมินความพึงพอใจ (บล็อก Y เดิม) ย้ายไปเรื่องแยก satisfaction-plugin 12 พ.ย. 2569 (R105) */
+  // 3 ธ.ค. 2569 BACKLOG 116 (v2) ปฏิทินแผนงาน — บล็อก Z
+  ['S28 · ผู้สร้างแผน ดูปฏิทินแผนงาน', [
+    ['เมนูปฏิทินแผนงาน — ปฏิทินเดือนปัจจุบัน แถบละ 1 แผนเดินทาง สีตามสถานะ', () => calPage('S28 ปฏิทินแผนงาน', {})],
+    ['กดช่องแผน — รายการแผนที่บทบาทนี้เห็น', () => calPage('S28 เลือกแผน', { planOpen: true })],
+    ['แท็บรายการ — ตารางแผนเดินทางของเดือน', () => calPage('S28 แท็บรายการ', { list: true })],
+    ['เลื่อนไปเดือนที่ไม่มีแผนเดินทาง — ยังไม่มีแผนเดินทางในเดือนนั้น', () => calPage('S28 เดือนที่ไม่มีแผนเดินทาง', { month: 'dec', list: true })],
+    ['กดแถบแผนเดินทาง — หน้าต่างแผนเดินทาง ยานพาหนะรายคันและสถานะงาน', () => calPage('S28 หน้าต่างแผนเดินทาง', { open: 0 })],
+    ['แผนเดินทางรออนุมัติ — สถานะงานรายคันแสดง -', () => calPage('S28 หน้าต่างแผนเดินทางรออนุมัติ', { open: 1 })],
+    ['บทบาทที่ไม่มีหน้าให้ไปต่อ — ไม่มีปุ่มเปิดแผนเดินทาง', () => calPage('S28 หน้าต่างไม่มีปุ่มเปิด', { open: 0, noGo: true })]]],
 ];
 
 
@@ -4186,7 +4298,7 @@ const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 /* ตัวอักษรบล็อกผูกกับตำแหน่งใน BLOCK_OF ตายตัว (2 พ.ย. 2569) — ตัด/รวม scenario แล้วบล็อกอื่นไม่เลื่อน ชื่อเฟรมที่ export ไปแล้วยังตรง · S5 รวมเข้า S4 ⇒ D เว้นว่าง
    4 พ.ย. 2569 ตัด S11 (J) และ S23 (V) ⇒ คงช่องไว้เป็นป้ายกันที่ ('S11 ตัดออก' · 'S23 ตัดออก' ไม่ตรงกับ scenario ไหน) ถ้าเอาออกจาก array ตัวอักษร K–U และ W จะเลื่อน ชื่อเฟรม Figma ที่ export แล้วจะไม่ตรง
    10 พ.ย. 2569 เอา S23 กลับ (R87) ⇒ ช่อง V กลับเป็น 'S23' ตัวอักษรอื่นไม่เลื่อน · J ยังว่าง (S11 ยังตัด) */
-const BLOCK_OF = ['S1', 'S2', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11 ตัดออก', 'S12', 'S13', 'S14 ตัดออก', 'S15 ตัดออก', 'S16 ตัดออก', 'S17 ตัดออก', 'S18', 'S19', 'S20', 'S21', 'S22 ตัดออก', 'S23', 'S24', 'S25', 'S27 ย้ายไปเรื่องแยก'];   // Y ว่าง: S27 ประเมินความพึงพอใจ (11 พ.ย. 2569) ย้ายไป satisfaction-plugin 12 พ.ย. 2569   // S24 ข้อมูลการบำรุงรักษา (4 พ.ย. 2569) = W · J ว่าง · V = S23 (เอากลับ 10 พ.ย. 2569)
+const BLOCK_OF = ['S1', 'S2', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11 ตัดออก', 'S12', 'S13', 'S14 ตัดออก', 'S15 ตัดออก', 'S16 ตัดออก', 'S17 ตัดออก', 'S18', 'S19', 'S20', 'S21', 'S22 ตัดออก', 'S23', 'S24', 'S25', 'S27 ย้ายไปเรื่องแยก', 'S28'];   // Y ว่าง: S27 ประเมินความพึงพอใจ (11 พ.ย. 2569) ย้ายไป satisfaction-plugin 12 พ.ย. 2569   // S24 ข้อมูลการบำรุงรักษา (4 พ.ย. 2569) = W · J ว่าง · V = S23 (เอากลับ 10 พ.ย. 2569)
 /* เรื่องย่อยในบล็อก (เจ้าของงาน 12 พ.ย. 2569 "S1 อยากเรียง scenario แบบไม่มี if คือไม่เจอหน้า error เช่น ถ้าเป็นการสร้าง ก็ สร้างสำเร็จ กด a b c d
    ถ้า scen ต่อไป เป็นเรื่อง แก้ไข ก็เลือกแก้ไขแล้ว ไปเจอหน้าแก้ไข") ⇒ 1 เรื่องย่อย = 1 เส้นตรงตามลำดับการกด ไม่มีทางแยก · แถบ Sub Flow A1 A2 … ป้ายจอ A1.1 A1.2 …
    ตัวเลข = ลำดับจอในรายการ S1 ของ SCENARIOS (A.1–A.42 เดิม) · จอเดียวกันอยู่ได้หลายเรื่อง (เช่น รายการแผนเป็นจุดเริ่มหลายเรื่อง)
@@ -4482,7 +4594,7 @@ async function clearPrototype(page) {
    parts: desktop (userflow + จอ desktop) · mobile · journey · storymap · usecase — เรียงตามลำดับนี้ ต่อใต้ของเดิมทุกส่วน */
 /* ตาราง scenario (เจ้าของงาน 2 พ.ย. 2569 "อยากให้ทำตาราง เขียนใน figma") — ช่วงงาน/ผู้ทำจากตารางภาพรวม (หัวข้อ 0) ของ userflow · บล็อก/จำนวนจอจาก GROUPS
    เรียงตามลำดับงานจริง · ท้ายตารางมีกลุ่ม scenario ที่ตัดออก · สถานะรีวิว = ที่ไล่กับเจ้าของงานแล้วในรอบ 2 พ.ย. */
-const SCEN_SEQ = ['S1', 'S2', 'S19', 'S20', 'S21', 'S4', 'S6', 'S9', 'S7', 'S8', 'S10', 'S23', 'S25', 'S12', 'S13', 'S18', 'S24'];   // S27 (ต่อจาก S13 · 11 พ.ย. 2569) ย้ายไปเรื่องแยก 12 พ.ย. 2569 ⇒ อยู่กลุ่มตัดออกท้ายตาราง
+const SCEN_SEQ = ['S1', 'S2', 'S19', 'S20', 'S21', 'S4', 'S6', 'S9', 'S7', 'S8', 'S10', 'S23', 'S25', 'S12', 'S13', 'S18', 'S24', 'S28'];   // S27 (ต่อจาก S13 · 11 พ.ย. 2569) ย้ายไปเรื่องแยก 12 พ.ย. 2569 ⇒ อยู่กลุ่มตัดออกท้ายตาราง
 const SCEN_REVIEW = { S1: 'ปรับตามรีวิว 5 พ.ย. · เลือกยานพาหนะแบบ A · เพิ่มยานพาหนะจากแท็บไตรมาสว่าง (เจ้าของงาน 5 พ.ย.)', S2: 'ปรับตามรีวิว 5 พ.ย.', S4: 'เปลี่ยนเป็นแดชบอร์ด 6 พ.ย. (รีวิว บล็อก C)', S21: 'ปรับตามเจ้าของงาน 5 พ.ย. · จัดการอะไหล่ทีละคัน', S19: 'ปรับตาม S1 2 พ.ย.',
   S6: 'ปรับตามรีวิว 5 พ.ย.', S7: 'ทำตาม S2 5 พ.ย. · รอรีวิวจอ', S8: 'ใหม่ 3 พ.ย. · รอรีวิวจอ', S9: 'ใหม่ 3 พ.ย. · รอรีวิวจอ', S10: 'ปรับตามรีวิว 5 พ.ย. · แผนจ้าง Step 2 ไม่มีค่าใช้จ่ายและราคา 10 พ.ย.', S23: 'เอากลับ 10 พ.ย. · UI แบบ S10 การมองเห็นแบบเดิม · รอรีวิวจอ', S12: 'ปรับตามรีวิว 4 พ.ย.', S18: 'ยังไม่ออกแบบ (เจ้าของงาน 4 พ.ย.)', S24: 'ใหม่ 4 พ.ย. · รอรีวิวจอ', S25: 'ใหม่ 5 พ.ย. · รอรีวิวจอ', S13: 'ปรับ 10 พ.ย. ผู้ดูแลยานพาหนะรับทราบรายคัน (Q19 Q23 Q28) · 11 พ.ย. ประเมินย้ายไป S27 รับทราบอย่างเดียว · 12 พ.ย. รับทราบแล้วมีปุ่มประเมินความพึงพอใจ (ตามเว็บ) · รอรีวิว', S27: 'ใหม่ 11 พ.ย. · แบบประเมินความพึงพอใจของ กบค. (XCHO) หน้าแยกแบบประเมินผู้รับจ้าง (R94) · รอรีวิวจอ'
 };   // 4 พ.ย. 2569: ทำตามที่เจ้าของงานสั่งแล้ว แต่ยังไม่ได้ไล่จอด้วยกัน
