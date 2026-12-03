@@ -623,6 +623,23 @@ const OIL_OPTS = ['เก็บตัวอย่าง', 'เปลี่ยน
 const LAST_OIL = ['12/03/2568', '12/03/2567', '05/02/2567', '20/11/2566', 'ไม่มีข้อมูล', '18/06/2568', '09/01/2566', '14/10/2568', 'ไม่มีข้อมูล', 'ไม่มีข้อมูล'];   // 5 พ.ย. 2569 82-1145 และ 81-2210 แก้ให้ตรง MA_ROWS (S24)   // เปลี่ยนน้ำมันครั้งล่าสุดตามลำดับ CAND
 const QUARTERS = ['ไตรมาส 1 (ม.ค.–มี.ค.)', 'ไตรมาส 2 (เม.ย.–มิ.ย.)', 'ไตรมาส 3 (ก.ค.–ก.ย.)', 'ไตรมาส 4 (ต.ค.–ธ.ค.)'];   // 6 พ.ย. 2569 เจ้าของงาน "ไตรเป็นตามปีปฎิทิน" (เดิมไตรมาส 1 = ต.ค.–ธ.ค. ตามปีงบ) · ป้ายช่อง "ปีงบประมาณ" คงเดิม (เจ้าของงาน "ไม่ต้องมีคำว่าปีปฎิทิน")
 /* ช่องติ๊กหัวคอลัมน์แรก (ติ๊กทั้งหมด) นับเฉพาะแถวที่ติ๊กได้ — ตาม Export reports - Select vehicles ของ 5.2 Vehicle Management (UI Release#2) · ใช้ทั้งตารางเลือกรถของ S1 และ popup เพิ่มรถของ S6 */
+function sortHead(t, sort) {   // headCheck เปลี่ยน variant Checkbox=True ของหัวคอลัมน์แรก ⇒ ใส่ Sort icon ซ้ำ (2 ธ.ค. 2569 BACKLOG 115)
+  const hc = sort && t && t.findOne ? t.findOne(n => n.type === 'INSTANCE' && n.name === 'Table header cell') : null; if (!hc) return;
+  setProps(hc, { 'Sort icon': true }); const si = find(hc, 'Sort icon'); if (si) setProps(si, { Icon: sort });
+}
+/* หน้าต่างดูรายละเอียดแบบอ่านอย่างเดียว (2 ธ.ค. 2569 BACKLOG 115 (v2) เว็บ TripCarEditModal view · patterns/FormModal readOnly) — formModal เดิม + Text input State=Readonly + ปุ่มรอง "ปิด" ปุ่มเดียว · มือถือ sheet ช่อง Readonly ปุ่มปิด */
+async function viewModal(scr, title, fields) {
+  const fs = fields.map(f => Object.assign({}, f, { value: f.value || '-' }));
+  if (MOB) { const r = await sheet(scr, { title, content: fs.map(f => field(f.label, f.value, { state: 'Readonly' })), ok: 'ปิด', cancel: 'ปิด' }); const pb = find(r.sh, 'Primary button'); if (pb) pb.visible = false; return; }
+  await formModal(scr, { title, fields: fs, ok: 'ปิด', cancel: 'ปิด' });
+  const m = scr.findAll(n => n.type === 'INSTANCE' && n.name === 'Modal').pop(); if (!m) { warn('หน้าต่างดูรายละเอียด', 'ไม่พบ Modal'); return; }
+  for (const inp of m.findAll(n => n.type === 'INSTANCE' && n.name === 'Text input' && n.visible !== false)) {
+    const f = fs.find(x => x.label === propVal(inp, 'Label text')); if (!f) continue;
+    setProps(inp, { State: 'Readonly' }); setProps(inp, { Text: f.value, 'Show Placeholder': false, 'Label text': f.label, Helper: false, 'Info icon': false });
+    const ct = find(inp, 'Container'), tv = ct && ct.findOne(n => n.type === 'TEXT' && n.visible !== false); if (tv && tv.characters !== f.value) await text(ct, tv, f.value);
+  }
+  m.findAll(n => n.type === 'INSTANCE' && n.name === 'Primary button').forEach(b => { b.visible = false; });
+}
 function headCheck(t, rows) {
   const hc = t && t.findOne ? t.findOne(n => n.type === 'INSTANCE' && n.name === 'Table header cell') : null; if (!hc) return;
   const ok = rows.filter(r => !r[0].disabled), n = ok.filter(r => r[0].check).length;
@@ -744,9 +761,9 @@ async function planForm(name, o) {
   const inPlan = pool.map((c, i) => [c, i]).filter(([, i]) => i in alloc);   // รวมคันที่ยังไม่จัดไตรมาส (alloc 0)
   const tk = o.ticked || [], chk = (i) => MOB && !o.ticked ? {} : locked(i) ? { check: false, disabled: true } : { check: tk.indexOf(i) >= 0 };   // มือถือติ๊กเฉพาะจอที่กำลังเลือกหลายคัน (List with checkbox แบบเว็บ) · ปกติเป็นการ์ดมีปุ่ม …
   add(carSec, await tabs([['ทั้งหมด', nIn]].concat(QUARTERS.map((t, k) => ['ไตรมาส ' + (k + 1), inQ(k + 1).length])), q), 'h');
-  const mf = o.machine || {}, mBrands = mf.brands || [], mModels = mf.models || [];   // o.machine = ตัวกรองยี่ห้อ รุ่นเครื่องจักรที่ใช้แล้ว (30 พ.ย. 2569 BACKLOG 108 (v2))
-  const inMachine = (c) => { const m = machineOf(c); return (!mBrands.length || !!m && mBrands.indexOf(m[0]) >= 0) && (!mModels.length || !!m && mModels.indexOf(m[1]) >= 0); };
-  const scopeCars = q ? inQ(q) : inPlan, mChips = mBrands.concat(mModels);
+  const mf = o.machine || {}, mBrands = mf.brands || [], mModels = mf.models || [], mTypes = mf.types || [], mOwners = mf.owners || [];   // o.machine = ตัวกรองที่ใช้แล้ว ยี่ห้อ รุ่นเครื่องจักร (30 พ.ย. 2569 BACKLOG 108 (v2)) · ประเภทยานพาหนะ หน่วยงานเจ้าของยานพาหนะ (2 ธ.ค. 2569 BACKLOG 115 (v2))
+  const inMachine = (c) => { const m = machineOf(c); return (!mBrands.length || !!m && mBrands.indexOf(m[0]) >= 0) && (!mModels.length || !!m && mModels.indexOf(m[1]) >= 0) && (!mTypes.length || mTypes.indexOf(typeOf(c)) >= 0) && (!mOwners.length || mOwners.indexOf(c[2]) >= 0); };
+  const scopeCars = q ? inQ(q) : inPlan, mChips = mBrands.concat(mModels, mTypes, mOwners);
   const shown = scopeCars.filter(([c]) => inQuery(c, { query }) && inMachine(c));
   /* 6 พ.ย. 2569 เจ้าของงาน "บังคับให้กรอกอะใหล่ทุกคัน" ⇒ แท็บไตรมาสบอกกำหนดอะไหล่แล้วกี่คัน (กำหนด = เลือกไม่เบิก หรือเบิกแล้วมีรายการ) */
   const decided = (i) => draw[i] === 'none' || ((o.picks || {})[i] || []).length > 0 || (o.manualCars || []).indexOf(i) >= 0;
@@ -795,14 +812,19 @@ async function planForm(name, o) {
     btnRow([['Secondary button', o.edit || LV ? 'ยกเลิก' : 'ย้อนกลับ', { size: 'lg' }], ['Primary button', LV ? 'บันทึก' : 'บันทึกและส่งอนุมัติ', { size: 'lg', disabled: !complete }]])
   ]), 32), 'h');
   if (o.yearOpen) comboAt(scr, yr.findOne(n => n.name === 'Container') || yr, YEARS.map(y => [y, '', y === v.year]));
-  if (o.filter) {   // แผงตัวกรองยี่ห้อ รุ่นเครื่องจักร (Input dropdown with badges แบบแผงตัวกรองหน้ารายการแผน) · o.filter = { brands, models, open } ค่าร่างก่อนกดตกลง
+  if (o.filter) {   // แผงตัวกรอง (Input dropdown with badges แบบแผงตัวกรองหน้ารายการแผน) ยี่ห้อ รุ่นเครื่องจักร + ประเภทยานพาหนะ หน่วยงานเจ้าของยานพาหนะ (2 ธ.ค. 2569 BACKLOG 115 (v2) เว็บ PlanForm) · o.filter = { brands, models, types, owners, open } ค่าร่างก่อนกดตกลง
     const fd = o.filter, at = (n) => n.findOne(x => x.name === 'Container') || n, ms = scopeCars.map(([c]) => machineOf(c)).filter(Boolean), th = (a, b) => a.localeCompare(b, 'th');
     const bOpts = uniq(ms.map(m => m[0])).sort(th), mOpts = uniq(ms.filter(m => !(fd.brands || []).length || fd.brands.indexOf(m[0]) >= 0).map(m => m[1])).sort(th);
     const fb = multiDropdown('ยี่ห้อเครื่องจักร', fd.brands || [], { placeholder: 'เลือกยี่ห้อเครื่องจักร', optional: true, state: fd.open === 'brand' ? 'Focused' : undefined });
     const fm = multiDropdown('รุ่นเครื่องจักร', fd.models || [], { placeholder: 'เลือกรุ่นเครื่องจักร', optional: true, state: fd.open === 'model' ? 'Focused' : undefined });
-    await filterPanel(scr, [fb, fm]);
+    const tOpts = uniq(scopeCars.map(([c]) => typeOf(c))).sort(th), oOpts = uniq(scopeCars.map(([c]) => c[2])).sort(th);
+    const ft = multiDropdown('ประเภทยานพาหนะ', fd.types || [], { placeholder: 'เลือกประเภทยานพาหนะ', optional: true, state: fd.open === 'type' ? 'Focused' : undefined });
+    const fo = multiDropdown('หน่วยงานเจ้าของยานพาหนะ', fd.owners || [], { placeholder: 'เลือกหน่วยงานเจ้าของยานพาหนะ', optional: true, state: fd.open === 'owner' ? 'Focused' : undefined });
+    await filterPanel(scr, [fb, fm, ft, fo]);
     if (fd.open === 'brand') comboAt(scr, at(fb), bOpts.map(b => [b, '', (fd.brands || []).indexOf(b) >= 0]));
     if (fd.open === 'model') comboAt(scr, at(fm), mOpts.map(m => [m, '', (fd.models || []).indexOf(m) >= 0]));
+    if (fd.open === 'type') comboAt(scr, at(ft), tOpts.map(t => [t, '', (fd.types || []).indexOf(t) >= 0]));
+    if (fd.open === 'owner') comboAt(scr, at(fo), oOpts.map(x => [x, '', (fd.owners || []).indexOf(x) >= 0]));
   }
   if (o.pick) await planCarModal(scr, Object.assign({ q, alloc }, o.pick));   // q 0 = แท็บทั้งหมด เพิ่มเข้าแผน · q n = จัดเข้าไตรมาส n
   if (o.move) await moveQModal(scr, Object.assign({ locked: LV ? LV.finished || [] : [] }, o.move));
@@ -818,7 +840,7 @@ async function planForm(name, o) {
    o.filter = { regions, districts, types, open } แผงกางอยู่ · o.regions/districts/types = ตัวกรองที่กดตกลงแล้ว · o.query · o.ticked = ลำดับใน PICK_POOL() · o.full = ทุกคันอยู่ในแผนแล้ว */
 const PICK_POOL = () => CAND.map(c => c.slice(0, 3)).concat(Q_EXTRA.map(c => c.slice(0, 3)));   // ฟังก์ชัน: Q_EXTRA ประกาศทีหลังในไฟล์   // ลำดับ 0–9 = CAND (ลำดับเดียวกับ alloc) · ต่อด้วยยานพาหนะนอกพื้นที่ของ E.19
 const MA_HEAD = 'บำรุงรักษาเครื่องจักรล่าสุด', REPAIR_HEAD = 'ซ่อมเครื่องจักรล่าสุด', NO_HIST = 'ไม่มีข้อมูล';   // = vehicleHistory.ts ของเว็บ (BACKLOG 64)
-const PICK_MODAL_COLS = [['ทะเบียน', 170], ['ยี่ห้อ/รุ่น', 0], [CARE_COL, 170], [CAR_ST_COL, 140, 'Badge'], [MA_HEAD, 208], [REPAIR_HEAD, 172]];   // 30 พ.ย. 2569 BACKLOG 108 (v2) + ผู้ดูแลยานพาหนะ (เบอร์) + สถานะยานพาหนะ · รอยุบและรอโอนแสดงแต่เลือกไม่ได้ (จุดตัดสินใจใน Notion · 30 พ.ย. 2569) · อยู่ระหว่างซ่อมเลือกได้ (รอเคาะ)
+const PICK_MODAL_COLS = [['ทะเบียน', 170, 0, 'Swap'], ['ยี่ห้อ/รุ่น', 0, 0, 'Swap'], [CARE_COL, 170], [CAR_ST_COL, 140, 'Badge'], [MA_HEAD, 208], [REPAIR_HEAD, 172]];   // 30 พ.ย. 2569 BACKLOG 108 (v2) + ผู้ดูแลยานพาหนะ (เบอร์) + สถานะยานพาหนะ · รอยุบและรอโอนแสดงแต่เลือกไม่ได้ (จุดตัดสินใจใน Notion · 30 พ.ย. 2569) · อยู่ระหว่างซ่อมเลือกได้ (รอเคาะ)
 /* วันที่ของเครื่องจักร (ค่าสมมติ สูตรเดียวกับ vehicleHistory.ts ของเว็บ) — ค่าของ S24 ก่อน · ที่เหลือคำนวณจากลำดับ · ทุก 9 คันไม่มีประวัติบำรุงรักษา ทุก 5 คันไม่มีประวัติซ่อม */
 const HIST_MA = { '82-1145': '18/06/2569', '81-2210': NO_HIST, '82-6789': NO_HIST, '80-4458': '01/10/2568', '82-7720': '02/02/2569' }, HIST_RP = { '82-1145': '02/09/2569' };
 const histDate = (d, m, y) => String(d).padStart(2, '0') + '/' + String(y === 2569 && m > 10 ? m - 6 : m).padStart(2, '0') + '/' + y;
@@ -839,7 +861,9 @@ const PICK_TITLE = 'เพิ่มยานพาหนะ';
 async function pickModal(scr, o) {
   const f = { regions: o.regions || [], districts: o.districts || [], types: o.types || [], query: o.query || '' };
   const picked = f.regions.length || f.districts.length || f.types.length, ticked = o.ticked || [], taken = o.taken || {}, items = o.items || [];
-  const pool = items.filter(([c]) => (!picked || inArea(c, f)) && inQuery(c, f));
+  const found = items.filter(([c]) => (!picked || inArea(c, f)) && inQuery(c, f));
+  const so = o.sort, pool = so ? found.slice().sort(([a], [b]) => (so.dir === 'Down' ? 1 : -1) * a[so.col].localeCompare(b[so.col], 'th', { numeric: true })) : found;   // 2 ธ.ค. 2569 BACKLOG 115 (v2) หัวคอลัมน์ทะเบียน ยี่ห้อ/รุ่น กดเรียงได้ (เว็บ TripCarPicker) · o.sort = { col: 0 ทะเบียน | 1 ยี่ห้อ/รุ่น, dir: Down น้อยไปมาก | Up }
+  const cols = so ? o.cols.map((c, k) => (c[3] ? [c[0], c[1], c[2], k === so.col ? so.dir : 'Swap'] : c)) : o.cols;
   const shown = pool.slice(0, 10), total = picked || f.query || o.total == null ? pool.length : o.total;
   const rows = shown.map(([c, i]) => [{ check: !taken[i] && !carBlocked(c) && ticked.indexOf(i) >= 0, text: c[0], sub: (taken[i] ? (MOB ? '' : c[2] + ' · ') + 'อยู่ในแผน ' + taken[i] : c[2] + (carBlocked(c) && !MOB ? ' · เลือกไม่ได้' : '')) + (MOB ? ' · ' + carStat(c)[0] + (carBlocked(c) ? ' เลือกไม่ได้' : '') + ' · ' + careOf(c).join(' ') : ''), disabled: !!taken[i] || carBlocked(c) }].concat(o.cell(c, i)));
   const chips = f.regions.map(shortRegion).concat(f.districts, f.types), n = ticked.filter(i => !taken[i]).length;
@@ -853,7 +877,7 @@ async function pickModal(scr, o) {
     multiDropdown('เขต', fd.districts, { placeholder: 'ทั้งหมด', optional: true, state: fd.open === 'district' ? 'Focused' : undefined }),
     multiDropdown('ประเภทยานพาหนะ', fd.types, { placeholder: 'ทั้งหมด', optional: true })];
   if (fields && !MOB) body.push(col('Filter panel', [row('Row', fields), btnRow([['Tertiary button', 'ล้างตัวกรอง'], ['Secondary button', 'ยกเลิก'], ['Primary button', 'ตกลง']])], 20));
-  if (rows.length) { const t = await tblShort(o.cols, rows, { pagination: { shown: rows.length, total } }); headCheck(t, rows); body.push(t); }
+  if (rows.length) { const t = await tblShort(cols, rows, { pagination: { shown: rows.length, total } }); headCheck(t, rows); sortHead(t, cols[0][3]); body.push(t); }
   else if (!items.length) { const es = inst('Empty state/Data empty'); await text(es, 'Text', o.emptyText[0]); await text(es, 'Supporting text', o.emptyText[1]); const a = find(es, 'Actions'); if (a) a.visible = false; body.push(es); }
   else body.push(await searchNotFound());
   if (fields && MOB && o.filter) { await filterPanel(scr, fields); }   // มือถือ: แผงตัวกรอง bottom sheet ทับฟอร์ม (แบบเดิม R77)
@@ -1419,7 +1443,7 @@ async function tripList(name, o) {
          เบอร์ติดต่อ = เบอร์บรรทัดบน ชื่อผู้ดูแลบรรทัดรอง แบบ tripPhoneCell (9 พ.ย. 2569 · 10 พ.ย. 2569 แก้จุดนี้ที่ยังเป็นชื่อบน เบอร์ล่าง) */
       const base = i >= 0 ? tripVCells(i, k >= 0 ? trips[k] : {}, { drop: ['สถานที่บำรุงรักษา'] }) : [c[0], typeOf(c), c[1], c[2], { text: c[3], sub: c[4] }, '—'];
       if (sub) base[0] = { text: c[0], sub };
-      return base.concat([J[c[0]] ? { pill: WSTAT[J[c[0]]] } : k >= 0 ? { text: trips[k].name, sub: 'เพิ่มเข้าแผนเดินทางแล้ว' } : { pill: ['ยังไม่มีแผนเดินทาง', 'Gray'] },   /* 6 พ.ย. 2569 เจ้าของงาน "หลังจากสร้างแผนการเดินทางแล้ว รถที่เพิ่ม จะแสดงว่าถูกเพิ่มแล้ว" */ J[c[0]] === 'done' ? '' : J[c[0]] ? { menu: 1, items: [MAINT_ITEM, MOVE_ITEM] } : { menu: 1, items: k >= 0 ? [MENU[1]] : [MENU[1], MOVE_ITEM, MENU[2]] }]); }),   /* 20 พ.ย. 2569 desktop เมนู … (แก้ไข · ย้ายไปไตรมาสอื่นเมื่อยังไม่อยู่ในแผนเดินทาง · ลบ) แทนไอคอน */ qAll.length > qCars.length ? { pagination: { shown: qCars.length, total: qAll.length } } : {})], 16);
+      return base.concat([J[c[0]] ? { pill: WSTAT[J[c[0]]] } : k >= 0 ? { text: trips[k].name, sub: 'เพิ่มเข้าแผนเดินทางแล้ว' } : { pill: ['ยังไม่มีแผนเดินทาง', 'Gray'] },   /* 6 พ.ย. 2569 เจ้าของงาน "หลังจากสร้างแผนการเดินทางแล้ว รถที่เพิ่ม จะแสดงว่าถูกเพิ่มแล้ว" */ J[c[0]] === 'done' ? { menu: 1, items: [MENU[0]] } : J[c[0]] ? { menu: 1, items: [MENU[0], MAINT_ITEM, MOVE_ITEM] } : { menu: 1, items: k >= 0 ? [MENU[0], MENU[1]] : [MENU[0], MENU[1], MOVE_ITEM, MENU[2]] }]); }),   /* 2 ธ.ค. 2569 BACKLOG 115 (v2) ดูรายละเอียดข้อแรก ทุกแถว รวมคันเสร็จสิ้น (เว็บ quarter/trips) */   /* 20 พ.ย. 2569 desktop เมนู … (แก้ไข · ย้ายไปไตรมาสอื่นเมื่อยังไม่อยู่ในแผนเดินทาง · ลบ) แทนไอคอน */ qAll.length > qCars.length ? { pagination: { shown: qCars.length, total: qAll.length } } : {})], 16);
   const free = qAll.filter(([, i]) => i < 0 || tripOf(i) < 0).length;   // 5 พ.ย. 2569 รีวิว "สามารถสร้างแผนได้จนกว่าจะไม่เหลือรถอยู่แล้ว" ⇒ รถทุกคันอยู่ในแผนเดินทางแล้ว ปุ่มกดไม่ได้
   const sec = col('Section', [await sectionLabel('แผนเดินทาง', { badge: trips.length, buttons: [{ kind: 'Primary button', text: 'สร้างแผนเดินทาง', icon: 'add-24-300-round', disabled: !free }] })], 16);
   if (trips.length) {   // 30 พ.ย. 2569 BACKLOG 108 (v2) ใบรออนุมัติ = เมนู … ยกเลิกการส่งอนุมัติ · ใบที่ยกเลิก = เมนู … แก้ไข ลบ · สถานะอื่นลูกศรเปิดใบ
@@ -3567,6 +3591,8 @@ const IN3 = (o) => Object.assign({ values: FILLED, alloc: A_Q1 }, P3, o);
 const A1_ROW = NEW_PLAN.slice(0, 2).concat(['ภาค 2', 'ไตรมาส 1', '3'], NEW_PLAN.slice(5, 7), ['รถกระเช้าแก้กระแสไฟฟ้าขัดข้อง, รถกระเช้าฮอทไลน์', NEW_PLAN[8], 'ไตรมาส 1: 3 · ไตรมาส 2: 0 · ไตรมาส 3: 0 · ไตรมาส 4: 0']);
 const A1_PLAN = { row: A1_ROW, alloc: A_Q1, picks: P3H.picks, oils: P3H.oils };
 const NOPARTS_PLAN = { row: A1_ROW, alloc: A_Q1, picks: {}, oils: { 0: 0, 1: 0, 2: 0 }, draw: { 0: 'none', 1: 'none', 2: 'none' } };   // ไฟล์ 34 ข้อ 5: 3 คันเลือกไม่เบิกอะไหล่ทุกคัน (เก็บตัวอย่างน้ำมัน) ⇒ อะไหล่ในแผนว่าง                 // แผนที่มี 3 คันในไตรมาส 1 กำหนดอะไหล่ครบ (จุดเริ่มของเรื่องจัดการยานพาหนะ)
+const F_TYPE = 'รถกระเช้าแก้กระแสไฟฟ้าขัดข้อง', F_OWNER = 'กฟฉ.1 ขอนแก่น';   // 2 ธ.ค. 2569 BACKLOG 115 ตัวอย่างตัวกรองประเภท หน่วยงาน (เว็บเคส plan-filter)
+const ALL10 = (o) => Object.assign({ values: FILLED, alloc: Object.fromEntries(CAND.map((_, i) => [i, (i % 4) + 1])), q: 0 }, o);   // ยานพาหนะตัวอย่าง 10 คันอยู่ในแผนครบ กระจายไตรมาส 1–4
 const Q1_OPEN = (o) => Object.assign({ values: FILLED, alloc: A_Q1, q: 1 }, o);              // 3 คันในไตรมาส 1 ยังไม่กำหนดอะไหล่ 0/3
 const plus = (a, b) => Object.assign({}, a, b);
 const IN4U = (o) => IN3(Object.assign({ alloc: plus(A_Q1, { 3: 0 }) }, o));                 // + 82-4410 (Isuzu FTR รุ่นเดียวกับ 82-6789) อยู่ในแผน ยังไม่จัดไตรมาส ยังไม่กำหนดอะไหล่
@@ -3718,7 +3744,16 @@ const S1_SUBS = [
     ['กรองรุ่น VO355MHI แล้ว — ตารางเหลือยานพาหนะของรุ่นที่เลือก ติ๊กแล้วกำหนดอะไหล่ได้', () => planForm('S1 กรองเครื่องจักรแล้ว', Q1_OPEN({ machine: { brands: ['VERSALIFT'], models: ['VO355MHI'] }, ticked: HINO }))]]],
   ['ดูอะไหล่รายคันของแผนที่ส่งแล้ว', [
     ['รายละเอียดแผน — กดไอคอนดูรายละเอียดที่แถวยานพาหนะ', () => planDetail('S1 รายละเอียด ดูรายคัน', { status: 'approved' })],
-    ['อะไหล่ของยานพาหนะ — ดูอย่างเดียว', () => carPartsSaved('S1 อะไหล่รายคันของแผน', 'plan')]]]
+    ['อะไหล่ของยานพาหนะ — ดูอย่างเดียว', () => carPartsSaved('S1 อะไหล่รายคันของแผน', 'plan')]]],
+  /* ---------- 2 ธ.ค. 2569 BACKLOG 115 (v2) — เรื่องใหม่ต่อท้าย รหัสจอเดิมไม่เลื่อน ---------- */
+  ['กรองประเภทยานพาหนะ หน่วยงานเจ้าของยานพาหนะ', [
+    ['แท็บทั้งหมด — กดตัวกรอง แผงตัวกรอง 4 ช่อง เปิดช่องประเภทยานพาหนะ', () => planForm('S1 ตัวกรองประเภท', ALL10({ filter: { open: 'type' } }))],
+    ['เลือกรถกระเช้าแก้กระแสไฟฟ้าขัดข้อง — เปิดช่องหน่วยงานเจ้าของยานพาหนะ', () => planForm('S1 ตัวกรองหน่วยงาน', ALL10({ filter: { types: [F_TYPE], open: 'owner' } }))],
+    ['กรองแล้ว — ตารางเหลือยานพาหนะที่ตรงทั้งสองช่อง ชิปค่าที่เลือก', () => planForm('S1 กรองประเภทหน่วยงานแล้ว', ALL10({ machine: { types: [F_TYPE], owners: [F_OWNER] } }))]]],
+  ['เรียงยานพาหนะในหน้าต่างเพิ่มยานพาหนะ', [
+    ['แท็บทั้งหมด — กดเพิ่มยานพาหนะ หัวคอลัมน์ทะเบียน ยี่ห้อ/รุ่น มีไอคอนเรียง', () => planForm('S1 หน้าต่างเพิ่มยานพาหนะ ไอคอนเรียง', { values: FILLED, alloc: {}, q: 0, pick: {} })],
+    ['กดเรียงทะเบียน — น้อยไปมาก', () => planForm('S1 เรียงทะเบียน', { values: FILLED, alloc: {}, q: 0, pick: { sort: { col: 0, dir: 'Down' } } })],
+    ['กดเรียงยี่ห้อ/รุ่น — น้อยไปมาก', () => planForm('S1 เรียงยี่ห้อรุ่น', { values: FILLED, alloc: {}, q: 0, pick: { sort: { col: 1, dir: 'Down' } } })]]]
 ];
 const SCENARIOS = [
   /* S1 = เรื่องย่อย S1_SUBS (R108 R109 · 12 พ.ย. 2569 · ฉบับ 3 R111 R112 13 พ.ย. 2569) — ประวัติแบบ A (5 พ.ย. 2569) R77 R75 R93 R104 อยู่ใน component-rules.md */
@@ -3808,7 +3843,14 @@ const SCENARIOS = [
     ['ยืนยันการยกเลิกการส่งอนุมัติแผนเดินทาง', async () => { const s = await tripList('S6 ยืนยันยกเลิกการส่ง', { trips: [TRIP_1] }); await confirm(s, withdrawConfirm('แผนเดินทาง', TRIP_1.name)); return s; }],
     ['ยกเลิกการส่งอนุมัติสำเร็จ — เมนู … แก้ไข ลบ', async () => { const s = await tripList('S6 ยกเลิกการส่งแล้ว', { trips: [tripAs(TRIP_1, 'withdrawn')] }); tripMenu(s, [MENU[1], MENU[2]]); notify(s, 'ยกเลิกการส่งอนุมัติแผนเดินทางสำเร็จ'); return s; }],
     ['เมนู … เลือกลบ — ยืนยันการลบแผนเดินทาง', async () => { const s = await tripList('S6 ยืนยันลบแผนเดินทาง', { trips: [tripAs(TRIP_1, 'withdrawn')] }); await confirm(s, { danger: true, title: 'ยืนยันการลบแผนเดินทาง', sub: 'เมื่อลบแล้วจะไม่สามารถกู้คืนข้อมูลได้ ยานพาหนะในแผนเดินทางนี้เลือกเข้าแผนเดินทางใบอื่นได้อีก', cancel: 'ยกเลิก', ok: 'ลบ' }); return s; }],
-    ['ลบแผนเดินทางสำเร็จ — หน้าไตรมาส 1 ไม่มีแผนเดินทาง', async () => { const s = await tripList('S6 ลบแผนเดินทางแล้ว', { trips: [] }); notify(s, 'ลบแผนเดินทางสำเร็จ'); return s; }]]],   // 26 พ.ย. 2569 ไฟล์ 34 · BACKLOG ข้อ 103 ฟอร์มแผนเดินทางถามก่อนเอายานพาหนะออก ต่อท้ายบล็อก รหัสเดิมไม่เลื่อน
+    ['ลบแผนเดินทางสำเร็จ — หน้าไตรมาส 1 ไม่มีแผนเดินทาง', async () => { const s = await tripList('S6 ลบแผนเดินทางแล้ว', { trips: [] }); notify(s, 'ลบแผนเดินทางสำเร็จ'); return s; }],
+    // 2 ธ.ค. 2569 BACKLOG 115 (v2) ดูรายละเอียดยานพาหนะในไตรมาส · เรียงในหน้าต่างเพิ่มยานพาหนะ — ต่อท้ายบล็อก รหัสจอเดิมไม่เลื่อน
+    ['หน้าไตรมาส 1 — กดปุ่ม … ของยานพาหนะ — ดูรายละเอียด แก้ไข ย้ายไปไตรมาสอื่น ลบ', async () => { const s = await tripList('S6 เมนูยานพาหนะในไตรมาส', { trips: [] }); planMenu(s, [MENU[0], MENU[1], MOVE_ITEM, MENU[2]]); return s; }],
+    ['เมนู … เลือกดูรายละเอียด — หน้าต่างผู้ดูแลยานพาหนะและสถานที่ อ่านอย่างเดียว ปุ่มปิด', async () => { const s = await tripList('S6 ดูรายละเอียดยานพาหนะในไตรมาส', { trips: [] }); await viewModal(s, 'รายละเอียดผู้ดูแลยานพาหนะและสถานที่ · ' + TRIP_CARS[0][0], [{ label: 'เบอร์ติดต่อ', value: tripPhone(0, {}) }, { label: 'ผู้ดูแลยานพาหนะ', value: tripCtrl(0, {}) }, { label: 'สถานที่บำรุงรักษา', value: tripLoc(0, {}) }]); return s; }],
+    ['ยานพาหนะในแผนเดินทางแล้ว เลือกดูรายละเอียด — มีวันดำเนินการ อ่านอย่างเดียว', async () => { const s = await tripList('S6 ดูรายละเอียดยานพาหนะในแผนเดินทาง', { trips: [tripAs(TRIP_1, 'approved')] }); const i = TRIP_1.sel[0], w = workRange(i, TRIP_1); await viewModal(s, 'รายละเอียดยานพาหนะในแผนเดินทาง · ' + TRIP_CARS[i][0], [{ label: 'เบอร์ติดต่อ', value: tripPhone(i, TRIP_1.phones || {}) }, { label: 'ผู้ดูแลยานพาหนะ', value: tripCtrl(i, TRIP_1.phones || {}) }, { label: 'สถานที่บำรุงรักษา', value: tripLoc(i, TRIP_1.locs || {}) }, { label: 'วันดำเนินการ', value: w[0] + ' - ' + w[1] }]); return s; }],
+    ['กดเพิ่มยานพาหนะ แล้วกดเรียงทะเบียน — น้อยไปมาก', async () => { const s = await tripList('S6 เรียงทะเบียนน้อยไปมาก', { trips: [] }); await tripCarModal(s, { cars: Q_EXTRA, pool: Q_EXTRA.map((_, i) => i), pagination: { shown: Q_EXTRA.length, total: Q_EXTRA_TOTAL }, title: 'เพิ่มยานพาหนะเข้า' + NOW_Q, okText: 'เพิ่มเข้า' + NOW_Q, sort: { col: 0, dir: 'Down' } }); return s; }],
+    ['กดเรียงทะเบียนอีกครั้ง — มากไปน้อย', async () => { const s = await tripList('S6 เรียงทะเบียนมากไปน้อย', { trips: [] }); await tripCarModal(s, { cars: Q_EXTRA, pool: Q_EXTRA.map((_, i) => i), pagination: { shown: Q_EXTRA.length, total: Q_EXTRA_TOTAL }, title: 'เพิ่มยานพาหนะเข้า' + NOW_Q, okText: 'เพิ่มเข้า' + NOW_Q, sort: { col: 0, dir: 'Up' } }); return s; }],
+    ['กดเรียงยี่ห้อ/รุ่น — น้อยไปมาก', async () => { const s = await tripList('S6 เรียงยี่ห้อรุ่น', { trips: [] }); await tripCarModal(s, { cars: Q_EXTRA, pool: Q_EXTRA.map((_, i) => i), pagination: { shown: Q_EXTRA.length, total: Q_EXTRA_TOTAL }, title: 'เพิ่มยานพาหนะเข้า' + NOW_Q, okText: 'เพิ่มเข้า' + NOW_Q, sort: { col: 1, dir: 'Down' } }); return s; }]]],   // 26 พ.ย. 2569 ไฟล์ 34 · BACKLOG ข้อ 103 ฟอร์มแผนเดินทางถามก่อนเอายานพาหนะออก ต่อท้ายบล็อก รหัสเดิมไม่เลื่อน
   ['S7 · ผู้อนุมัติ ตรวจสอบและอนุมัติแผนเดินทาง', [
     ['รายการแผนเดินทางรออนุมัติ', () => tripReviewList('S7 รออนุมัติ', [TRIP_1, TRIP_V, TRIP_OTHER])],
     ['รายละเอียดแผนเดินทาง — ปุ่มส่งกลับแก้ไขและอนุมัติที่หัวหน้า', () => tripReview('S7 รายละเอียด', {})],   // 20 พ.ย. 2569 แบบ Overhaul ถาวร (ตาม S2)
