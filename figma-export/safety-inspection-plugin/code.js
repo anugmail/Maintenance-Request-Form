@@ -1,4 +1,4 @@
-/* ⚠ ไฟล์นี้ประกอบอัตโนมัติจาก plugin-lib/core.js + safety-inspection-plugin/screens.js ด้วย build-plugin.js — แก้ที่ต้นทางแล้วรัน  node figma-export/build-plugin.js safety-inspection-plugin  (2026-12-02) */
+/* ⚠ ไฟล์นี้ประกอบอัตโนมัติจาก plugin-lib/core.js + safety-inspection-plugin/screens.js ด้วย build-plugin.js — แก้ที่ต้นทางแล้วรัน  node figma-export/build-plugin.js safety-inspection-plugin  (2026-12-03) */
 
 /* ============================================================================
    plugin-lib/core.js — โค้ดส่วนกลางของปลั๊กอินสร้างจอจาก component จริง (แยกจาก overhaul2-plugin 20 ต.ค. 2569)
@@ -2697,7 +2697,7 @@ async function labelWithSecondary(title, sub, label) {   // Section label ที
   if (tb) try { tb.swapComponent(main('Secondary button', { State: 'Default', Size: 'md' })); tb.name = 'Secondary button'; setProps(tb, { Text: label, 'Leading icon': true, 'Trailing icon': false, 'Leading icon swap': icon('add-24-300-round') }); } catch (e) { warn('ปุ่มเพิ่มเครื่องจักรกล', e); }
   return sl;
 }
-async function machineCard(x) {   // MachineCard ของเว็บ: Section label ชื่อ + รหัสทรัพย์สิน · ลบ (Tertiary danger) + แก้ไข (Tertiary brand) · Card item row 11 แถว
+async function machineCard(x) {   // MachineCard ของเว็บ: Section label ชื่อ + รหัสทรัพย์สิน · ลบ (Tertiary danger) + แก้ไข (Tertiary brand) · Card item row 12 แถว (แถวสุดท้าย ข้อมูลเพิ่มเติม · 3 ธ.ค. 2569)
   const card = await viCard('Machine card');
   const sl = await sectionLabel([x.type, x.brand, x.model].filter(Boolean).join(' '), { buttons: [{ kind: 'Primary button', text: 'แก้ไข' }, { kind: 'Secondary', text: 'ลบ' }] });
   setProps(sl, { Supporting: true, 'Supporting text': 'รหัสทรัพย์สิน ' + x.asset + ' - ' + x.sub });
@@ -2705,7 +2705,7 @@ async function machineCard(x) {   // MachineCard ของเว็บ: Section 
   if (tb) try { tb.swapComponent(main('Tertiary danger button', { State: 'Default' })); tb.name = 'Tertiary danger button'; setProps(tb, { Text: 'ลบ', 'Leading icon': false, 'Trailing icon': false }); } catch (e) { warn('ปุ่มลบเครื่องจักรกล', e); }
   add(card, sl, 'h');
   [['ประเภทเครื่องจักรกล', x.type], ['ยี่ห้อ', x.brand], ['รุ่น', x.model], ['พิกัดยก (ตัน)', nf(x.lift)], ['รหัสทรัพย์สิน', x.asset], ['รหัสทรัพย์สินย่อย', x.sub],
-    ['ชั่วโมงเครื่องยนต์', nf(x.eh)], ['ชั่วโมงเครื่องจักร', nf(x.mh)], ['หมายเลข HC', x.hc || '-'], ['หมายเลขประจำเครื่องจักร (Serial No.)', '-'], ['หมายเลขเครื่องยนต์ (ส่วนเครื่องจักร)', '-']]
+    ['ชั่วโมงเครื่องยนต์', nf(x.eh)], ['ชั่วโมงเครื่องจักร', nf(x.mh)], ['หมายเลข HC', x.hc || '-'], ['หมายเลขประจำเครื่องจักร (Serial No.)', '-'], ['หมายเลขเครื่องยนต์ (ส่วนเครื่องจักร)', '-'], ['ข้อมูลเพิ่มเติม', '-']]
     .forEach(([l, val]) => add(card, viCardRow(l, val), 'h'));
   return card;
 }
@@ -2802,7 +2802,8 @@ async function vehiclePage(name, o) {
       row('Row', [f('brand', 'ยี่ห้อ', 'ระบุยี่ห้อ', false, 'กรุณาระบุยี่ห้อ'), f('model', 'รุ่น', 'ระบุรุ่น', false, 'กรุณาระบุรุ่น')]), row('Row', [f('asset', 'รหัสทรัพย์สิน', '12 หลัก', false, 'กรุณาระบุรหัสทรัพย์สิน 12 หลัก'), f('sub', 'รหัสทรัพย์สินย่อย', '4 หลัก เช่น 0001')]),
       row('Row', [f('eh', 'ชั่วโมงเครื่องยนต์', 'ชั่วโมง', false, 'กรุณาระบุชั่วโมงเครื่องยนต์เป็นจำนวนเต็มตั้งแต่ 0'), f('mh', 'ชั่วโมงเครื่องจักร', 'ชั่วโมง', false, 'กรุณาระบุชั่วโมงเครื่องจักรเป็นจำนวนเต็มตั้งแต่ 0')]),
       row('Row', [f('hc', 'หมายเลข HC', 'เช่น HC - 9001', true), field('หมายเลขประจำเครื่องจักร (Serial No.)', '', { placeholder: 'ระบุหมายเลขประจำเครื่องจักร', optional: true })]),
-      row('Row', [field('หมายเลขเครื่องยนต์ (ส่วนเครื่องจักร)', '', { placeholder: 'ระบุหมายเลขเครื่องยนต์ของเครื่องจักร', optional: true }), frame('Spacer', 'VERTICAL')])], 16);
+      row('Row', [field('หมายเลขเครื่องยนต์ (ส่วนเครื่องจักร)', '', { placeholder: 'ระบุหมายเลขเครื่องยนต์ของเครื่องจักร', optional: true }), frame('Spacer', 'VERTICAL')]),
+      area('ข้อมูลเพิ่มเติม', '', { placeholder: 'ระบุข้อมูลเพิ่มเติม', optional: true })], 16);   // ข้อมูลเพิ่มเติม (ไม่บังคับ · Text area เต็มแถว · 3 ธ.ค. 2569)
     await popupModal(scr, { title: edit ? 'แก้ไขเครื่องจักรกล' : 'เพิ่มเครื่องจักรกล', sub: v[0], w: 800, ok: 'บันทึก', body: [grid] });
   }
   if (o.del && x) await confirm(scr, { danger: true, title: 'ลบเครื่องจักรกล', sub: [x.type, x.brand, x.model].join(' ') + ' · รหัสทรัพย์สิน ' + x.asset + ' - ' + x.sub + ' จะถูกลบ', ok: 'ลบ' });
