@@ -1,0 +1,6 @@
+{
+  "_note": "ปลั๊กอิน flowchart รวมทุกงาน (4 ธ.ค. 2569 เจ้าของงาน \"อยากให้ช่วยทำ plugin สร้าง flowchart ของงานบำรุงรักษา และ safety\" · เลือกปลั๊กอินใหม่ตัวเดียว วางลง Figma) · works = งานที่เลือกได้ในหน้าต่างปลั๊กอิน · from = โฟลเดอร์ปลั๊กอินสร้างจอของงานนั้น อ่าน activity (ผัง flowchart กิจกรรม .md) และ journey (ลำดับ scenario ของ flowchart ยาวทั้งเส้น) จาก build.json ของมัน ⇒ ต้นทางผังอยู่ที่เดียว · page = ชื่อหน้าใน Figma ที่วางผังของงานนั้น · แก้แล้วรัน node figma-export/build-flowchart-plugin.js",
+  "works": [
+    { "key": "MT", "name": "บำรุงรักษาตามวาระ", "from": "maintainance-plugin", "page": "Flowchart บำรุงรักษาตามวาระ" }
+  ]
+}
