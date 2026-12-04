@@ -1702,7 +1702,7 @@ async function tripDetail(name, o) {   // หน้ารายละเอี�
   const prog = (v ? 'ตรวจแล้ว ' + sum(doneK) : 'เสร็จสิ้น ' + cnt('done')) + ' จาก ' + total + ' คัน'
     + [['doing', ''], ['worked', ''], ['wait', ''], ['returned', ''], ['reported', ' (ไม่นับรวม)'], ['cannot', ' (ไม่นับรวม)']]
       .map(([k, x]) => cnt(k) ? ' · ' + WSTAT[k][0] + ' ' + cnt(k) + x : '').join('');
-  const { scr, page } = await shell(name, { title: t.name, back: true, crumbs: [P[1], NOW_Q, t.name], badge: TST.approved, actions: [TRIP_EXPORT_BTN] });   // 5 พ.ย. 2569 ต่อจากหน้า "ไตรมาส 1" · 6 พ.ย. 2569 ปุ่มส่งออกที่หัวหน้า (R84)
+  const { scr, page } = await shell(name, { title: t.name, back: true, crumbs: [P[1], NOW_Q, t.name], badge: TST.approved, actions: [TRIP_EXPORT_BTN].concat(o.send ? [['Primary button', 'ส่งตรวจงาน']] : []) });   // 4 ธ.ค. 2569 BACKLOG 122 ผู้รับจ้างส่งตรวจงานหลายคัน   // 5 พ.ย. 2569 ต่อจากหน้า "ไตรมาส 1" · 6 พ.ย. 2569 ปุ่มส่งออกที่หัวหน้า (R84)
   const rows = t.sel.map(i => tripVCells(i, t, { unitSub: true }).concat([st(i) === 'done' && (o.oil || {})[i] ? { pills: [WSTAT.done, OIL_TAG[o.oil[i]]], pillsHead: 'ผลตรวจน้ำมัน' } : { pill: WSTAT[st(i)] }, { menu: 1, items: v ? VENDOR_MENU : JOB_MENU[st(i)] }]));   // o.oil = { ลำดับรถ: wait|fail } ป้ายผลน้ำมันต่อจากสถานะ (S12 · 4 พ.ย. 2569)
   add(page, col('Content', [await vehicleInfo(tripKv(t).concat([['ความคืบหน้า', prog]]), 'รายละเอียดแผนเดินทาง'),
     // ตัวนับ = Badge outline ใน Section header แบบ "รายการยานพาหนะในสัญญา" + Badge "2 รายการ" หน้า 5.1 Rental Contract Management ของ UI Release#2 (Section label ไม่มีช่อง Badge)
@@ -1713,6 +1713,7 @@ async function tripDetail(name, o) {   // หน้ารายละเอี�
   if (o.edit) await tripCarEdit(scr, i0, t.phones, t.locs, { trip: t });   // 6 พ.ย. 2569 popup มีวันดำเนินการด้วย (R83)
   if (o.del) await confirm(scr, CAR_REMOVE_CONFIRM(TRIP_CARS[i0]));
   if (o.exportPdf != null) await tripExport(scr, o.exportPdf, t);   // R84 popup ส่งออกแผนเดินทาง
+  if (o.sendPick) await sendManyModal(scr, t.sel.filter(i => st(i) === 'worked' || st(i) === 'reported'), st, o.sendPick);
   return scr;
 }
 /* ---------- ส่งออกแผนเดินทาง (R84 · 6 พ.ย. 2569 เจ้าของงาน "ตอน export ก็เกี่ยวข้องด้วย" · plan.md "ปุ่มส่งออก PDF/Excel ข้อมูลทั้งหน้า (แนบเอกสารยืมยานพาหนะ)") ----------
@@ -1853,7 +1854,7 @@ const HIRE_BY = 'นายประเสริฐ ศรีสุข (ผู้
 const HIRE_BACK = 'จำนวนไส้กรองอากาศที่คืนไม่ตรงกับภาพอะไหล่ใหม่ที่เหลือ กรุณาตรวจนับและแก้จำนวนที่คืน';
 const HIRE_BACK_CANNOT = 'กรุณาระบุตำแหน่งที่รั่วและผลตรวจเบื้องต้นในสาเหตุให้ชัดเจน';
 const HIRE_VENDOR = { [TRIP_V.sel[0]]: 'returned', [TRIP_V.sel[1]]: 'wait', [TRIP_V.sel[2]]: 'worked', [TRIP_V.sel[3]]: 'doing' };   // มุมผู้รับจ้างระหว่างทาง: ส่งกลับแก้ไข · รอตรวจรับ · ดำเนินการแล้ว · กำลังทำ
-const vendorSign = (list) => [[list[0][0], HIRE_TECH], list[1]];   // ลงนามฝั่งผู้ดำเนินการของ S23 = ช่างผู้รับจ้าง (ใครลงนามจริงยังไม่เคาะ)
+const vendorSign = (list) => [[list[0][0], TRIP_V.vendor, true], list[1]];   // 4 ธ.ค. 2569 BACKLOG 122 (MTD-240 คำตอบข้อ 7) ฝั่งผู้ดำเนินการของ S23 = ชื่อบริษัทผู้รับจ้าง แก้ไม่ได้ ผู้รับจ้างเซ็นลงนามบนจอ · ฝั่งเจ้าของยานพาหนะเหมือนเดิม
 /* หน้างานรายคันของผู้รับจ้างหลังปิดงานหรือแจ้งบำรุงรักษาไม่ได้ (S23 · R87) — โครงเดียวกับหน้างานที่ปิดแล้วของ S10 (workDetail: กล่อง "ข้อมูลยานพาหนะและงาน" กล่องเดียว · ภาพ · อะไหล่ที่ใช้จริง)
    ไม่มีส่วนค่าใช้จ่ายของยานพาหนะ (เจ้าของงาน 10 พ.ย. 2569 _"จะไม่มีเรื่องทั้ง section ค่าใช้จ่ายรายคัน"_) + ของเดิม S23: ปุ่มตามสถานะ · กล่องแจ้งส่งกลับแก้ไข · อะไหล่ส่งคืน
    · ไอคอนแก้ไข ลบ + ปุ่มเพิ่มอะไหล่ · ภาพเป็นรายการไฟล์ (File upload) ลบและอัปโหลดใหม่ได้ (เจ้าของงาน 4 พ.ย. 2569 "อะใหล่ที่ใช้จริง และ อะใหล่ส่งคืน ต้องมีสัญลักณ์ให้แก้ไขได้ ลบรายการได้ รูปภาพ แก้ไขได้ ลบได้")
@@ -1879,10 +1880,11 @@ async function vendorJob(name, o) {
     : [['เริ่มงาน', HIRE_START], ['ปิดงาน', HIRE_END], ['ผู้บันทึก', HIRE_BY], ['น้ำมันไฮดรอลิก', JOB_OIL_OPTS[TRIP_OIL[i]]], ['เลขไมล์หลังทำ', '176,090 กม.'], ['ชั่วโมงเครื่องจักรหลังทำ', '5,846 ชม.']];
   const sent = s === 'wait' ? [['ส่งตรวจงานเมื่อ', cannot ? '18/11/2569 08:50 น.' : HIRE_SENT], ['ผู้ส่ง', HIRE_BY]] : [];
   nodes.push(await vehicleInfo(veh.concat(job, sent), 'ข้อมูลยานพาหนะและงาน'));
-  const ed = !o.inspect;   // หน่วยงานตรวจรับ = ดูอย่างเดียว ไม่มีไอคอนแก้ไข ลบ และปุ่มเพิ่มอะไหล่
+  const ed = !o.inspect && s !== 'wait' && s !== 'done';   // หน่วยงานตรวจรับ = ดูอย่างเดียว · 4 ธ.ค. 2569 BACKLOG 122 รอตรวจรับแล้วผู้รับจ้างแก้อะไหล่ไม่ได้ (MTD-240 คำตอบข้อ 9)
+  const work = cannot ? WORK : WORK.concat([['-', { text: HIRE_ADDED[0], sub: 'เพิ่มโดยผู้รับจ้าง' }, '0', '2', 'ชิ้น']]);   // อะไหล่ที่ผู้รับจ้างเพิ่มเอง อนุมัติพร้อมตรวจรับ (คำตอบข้อ 10)
   if (!cannot) nodes.push(await photoFiles(),
     col('Section', [await sectionLabel('รายการงานและอะไหล่ที่ใช้จริง', { badge: WORK.length, buttons: ed ? [ADD_PART] : [] }),
-      await tblShort(ed ? WORK_COLS2.concat([['', 104]]) : WORK_COLS2, WORK.map(w => [w[0], w[1], w[2], w[3], w[4]].concat(ed ? [EDIT_ICONS] : [])))], 16));
+      await tblShort(ed ? WORK_COLS2.concat([['', 104]]) : WORK_COLS2, work.map(w => [w[0], w[1], w[2], w[3], w[4]].concat(ed ? [EDIT_ICONS] : [])))], 16));
   nodes.push(await retTable(cannot ? null : WORK.map(w => w[3]), true, ed));   // ปิดงาน = จำนวนที่คืนจาก Step 2 · แจ้งไม่ได้ = จาก popup (คืนทั้งหมด)
   if (insp) {
     const f = o.cost === 'filled', err = o.cost === 'errors';
@@ -1903,6 +1905,13 @@ function disableHeadPrimary(scr) {   // ปุ่มหลักที่หั�
 const HIRE_ACCEPT_CONFIRM = (c) => ({ title: 'ยืนยันตรวจรับงาน · ' + c[0], sub: 'ค่าจ้าง ' + HIRE_COST.wage + ' บาท · ค่าเดินทาง ' + HIRE_COST.travel + ' บาท · งานของยานพาหนะคันนี้จะเป็นเสร็จสิ้น และรวมในต้นทุนการบำรุงรักษา', cancel: 'ยกเลิก', ok: 'ตรวจรับ' });
 /* ส่งตรวจงาน (เจ้าของงาน 3 พ.ย. 2569 "คนตรวจงานเป็นผู้รับจ้าง ส่งตรวจงาน") · ผู้ตรวจรับยังไม่เคาะ (S11 ยังตัดอยู่ 10 พ.ย. 2569) ⇒ ข้อความเป็น "หน่วยงาน" */
 const HIRE_SEND_CONFIRM = (c) => ({ title: 'ยืนยันส่งตรวจงาน · ' + c[0], sub: 'งานของยานพาหนะคันนี้จะส่งให้หน่วยงานตรวจรับ', cancel: 'ยกเลิก', ok: 'ส่งตรวจงาน' });
+/* 4 ธ.ค. 2569 BACKLOG 122 (MTD-240 คำตอบข้อ 8) ส่งตรวจงานหลายคันจากหัวหน้าแผนเดินทาง — popupModal + Checkbox text card ต่อคัน (ทะเบียน · สถานะงาน) · เลือกไว้ทุกคัน · off = คันที่เอาออก */
+async function sendManyModal(scr, ids, st, pick) {
+  const off = pick === true ? [] : pick;
+  const body = [col('Cards', ids.map(i => inst('Checkbox text card', { State: 'Default', Selected: off.includes(i) ? 'False' : 'True' }, { Text: TRIP_CARS[i][0], Supporting: true, 'Supporting text': WSTAT[st(i)][0] })), 12)];
+  return popupModal(scr, { title: 'ยืนยันส่งตรวจงาน', sub: 'เลือกยานพาหนะที่ตรวจเสร็จแล้ว งานของยานพาหนะที่เลือกจะส่งให้หน่วยงานตรวจรับ', body, ok: 'ส่งตรวจงาน' });
+}
+const HIRE_READY = { [TRIP_V.sel[0]]: 'worked', [TRIP_V.sel[1]]: 'reported', [TRIP_V.sel[2]]: 'worked', [TRIP_V.sel[3]]: 'doing' };
 /* แก้ไข ลบ อะไหล่และภาพของผู้รับจ้าง (4 พ.ย. 2569 เจ้าของงาน "ส่วนที่เป็นอะไหล่ที่ใช้จริง และ อะไหล่ส่งคืน ต้องมีสัญลักษณ์ให้แก้ไขได้ ลบรายการได้ รูปภาพ แก้ไขได้ ลบได้")
    ตาราง = คอลัมน์ไอคอนแก้ไข + ลบ กว้าง 104 แบบตารางอะไหล่ในไตรมาสของ S1 · ไอคอนแก้ไขทั้งสองตาราง = popup เดียวกัน (จำนวนที่คืนคำนวณจากจำนวนที่ใช้จริง)
    ภาพ = File upload ของไลบรารี (รายการไฟล์มีปุ่มลบ · อัปโหลดใหม่แทนภาพเดิม · ไอคอนตามชนิดไฟล์ + แถบความคืบหน้า R48) · Images ของไลบรารีไม่มีปุ่มแก้ไข ลบ */
@@ -2116,10 +2125,10 @@ function checkCard(title, opts, sel, more) {   // การ์ดรายกา
 }
 const RECEIPT_NOTE = { 11: 'ยางหลังซ้ายสึก แจ้งเจ้าของยานพาหนะแล้ว' }, RECEIPT_BAD = 11;   // ข้อมูลจำลองตอนกรอกครบ: ทุกรายการ "มี" · สภาพยาง ชำรุด
 async function signSection(title, who, filled, signed) {   // HandoverSignature แบบสำรอง
-  const box = (label, name) => col('Container', [dropdown(label, filled ? name : '', { placeholder: 'เลือก' + label }),
+  const box = (label, name, fixed) => col('Container', [fixed ? field(label, name, { state: 'Readonly' }) : dropdown(label, filled ? name : '', { placeholder: 'เลือก' + label }),
     signed ? row('Signed', [btn('Secondary button', 'แก้ไขลงนาม'), pill('ลงนามแล้ว', 'Success')], { hug: true, keep: true, gap: 16, align: 'CENTER' })
-      : row('Sign', [btn('Secondary button', 'เซ็นลงนาม', { disabled: !filled })], { hug: true, keep: true })], 16);
-  return col('Section', [await section(title), row('Row', [box(who[0][0], who[0][1]), box(who[1][0], who[1][1])])], 16);
+      : row('Sign', [btn('Secondary button', 'เซ็นลงนาม', { disabled: !filled && !fixed })], { hug: true, keep: true })], 16);
+  return col('Section', [await section(title), row('Row', [box(who[0][0], who[0][1], who[0][2]), box(who[1][0], who[1][1], who[1][2])])], 16);
 }
 /* ผู้ลงนาม 2 ฝ่าย ชื่อป้ายเดียวกันทุกที่ (5 พ.ย. 2569 ชีตลูกค้า: ป้ายผู้ลงนามหน้าปิดงานไม่ตรงหน้ารับรถ · ชื่อตัวอย่างในตัว component นายอนุชิต / นายสมาน ค้าง)
    ป้ายในตัว HandoverSignature ของงานซ่อม: รับรถ "ผู้ส่งมอบรถ" / "ผู้รับมอบรถ (กบค.)" · ส่งคืน "ผู้ส่งมอบรถ (กบค.)" / "ผู้รับมอบรถ" ⇒ ใส่หน่วยงานในวงเล็บครบทั้งสองฝ่ายแบบแบบสำรอง signSection */
@@ -2285,7 +2294,7 @@ async function stepPage(name, o) {
   if (step === 1) {
     /* R83 แก้วันดำเนินการของคันนี้ตอนเริ่มงาน (9 พ.ย. 2569 ค่ำ เจ้าของงาน _"ในแผนการเดินทางอ่ะ จะมีช่วงของการดำเนินการอยู่แล้ว แต่ในรายคันอยากให้เห็นว่าแต่ละคันจะดำเนินการเมื่อไร"_ + _"ใส่ตรงหน้ารายการรถ ก็ได้ หรือจะใส่ในตอนเริ่มงานก็ได้ … อยากให้สามารถแก้ไขได้"_) ⇒ Section "วันดำเนินการ" บนสุดของ Step 1 · ช่องเดียวกับ popup แก้ไขยานพาหนะในแผนเดินทาง (Text input + ไอคอนปฏิทิน ช่วงวัน) ค่าเริ่มต้น = วันดำเนินการในตาราง · o.workPick = เปิดปฏิทิน */
     const wv = (o.workPick || workRange(i, t)).join(' - ');
-    workAnchor = field('วันดำเนินการ', wv, { lead: 'calendar_month-24-300-round', state: v ? 'Readonly' : o.workPick ? 'Focused' : undefined });   // S23 อ่านอย่างเดียว
+    workAnchor = field('วันดำเนินการ', wv, { lead: 'calendar_month-24-300-round', state: o.workPick ? 'Focused' : undefined });   // 4 ธ.ค. 2569 BACKLOG 122 S23 แก้ได้เหมือน S10 (MTD-240 คำตอบข้อ 6)
     nodes.push(col('Section', [await section('วันดำเนินการ'), MOB ? workAnchor : row('Row', [workAnchor, frame('Spacer', 'VERTICAL')])], 16));
     nodes.push(...await inspectStep(c, o.filled, o.signed, v ? vendorSign(SIGN_IN) : null),   // 9 พ.ย. 2569 แบบตรวจตามประเภทยานพาหนะ แทนรายการเอกสารรับยานพาหนะ (R86)
       col('Section', [await section('ภาพก่อนเริ่มงาน')].concat(await photoUploads(BEFORE, o.filled, false)), 16),
@@ -4046,7 +4055,7 @@ const SCENARIOS = [
     ['กดปุ่ม … ของยานพาหนะ — ดูรายละเอียดอย่างเดียว ไม่มีแก้ไข ลบ', () => tripDetail('S23 เมนูของยานพาหนะ', { trip: HIRE_T, vendor: true, menu: true })],
     ['หน้างานรายคัน ยังไม่เริ่ม — อะไหล่ตามแผนดูอย่างเดียว', () => jobPage('S23 งานรายคัน', { vendor: true })],
     { path: 'Step 1 ตรวจสภาพก่อนบำรุงรักษา', screens: [
-      ['กดเริ่มงาน — Step 1 ตรวจสภาพก่อนบำรุงรักษา วันดำเนินการอ่านอย่างเดียว', async () => { const s = await stepPage('S23 Step 1 ตรวจสภาพก่อนบำรุงรักษา', { vendor: true, step: 1 }); notify(s, 'เริ่มงานบำรุงรักษาแล้ว'); return s; }],
+      ['กดเริ่มงาน — Step 1 ตรวจสภาพก่อนบำรุงรักษา วันดำเนินการแก้ได้ ผู้ตรวจเป็นชื่อบริษัท', async () => { const s = await stepPage('S23 Step 1 ตรวจสภาพก่อนบำรุงรักษา', { vendor: true, step: 1 }); notify(s, 'เริ่มงานบำรุงรักษาแล้ว'); return s; }],
       ['กดเซ็นลงนาม — ลงนามการตรวจสภาพ', () => stepPage('S23 ลงนามการตรวจสภาพ', { vendor: true, step: 1, filled: true, signModal: true })],
       ['ตรวจรายการและลงนามครบ — ปุ่มยืนยันการตรวจสภาพกดได้', () => stepPage('S23 Step 1 ลงนามครบ', { vendor: true, step: 1, filled: true, signed: true })]] },
     { path: 'Step 2 สรุปงานก่อนปิดงาน', screens: [
@@ -4082,7 +4091,15 @@ const SCENARIOS = [
     { path: 'อะไหล่ที่เพิ่มเองตอนปิดงาน', screens: [
       ['Step 2 — เพิ่มรายการแล้ว ไอคอนแก้ไขทุกแถว ไอคอนลบเฉพาะแถวที่เพิ่มเอง', () => stepPage('S23 อะไหล่ที่เพิ่มเอง', { vendor: true, step: 2, filled: true, shop: true })],
       ['กดไอคอนแก้ไขแถวที่เพิ่มเอง — หน้าต่างแก้ไขอะไหล่', () => stepPage('S23 แก้ไขอะไหล่ที่เพิ่มเอง', { vendor: true, step: 2, filled: true, shop: true, addedEdit: true })],
-      ['กดไอคอนลบแถวที่เพิ่มเอง — ยืนยันการเอาอะไหล่ออก', () => stepPage('S23 เอาอะไหล่ที่เพิ่มเองออก', { vendor: true, step: 2, filled: true, shop: true, addedDel: true })]] }]],
+      ['กดไอคอนลบแถวที่เพิ่มเอง — ยืนยันการเอาอะไหล่ออก', () => stepPage('S23 เอาอะไหล่ที่เพิ่มเองออก', { vendor: true, step: 2, filled: true, shop: true, addedDel: true })]] },
+    // 4 ธ.ค. 2569 BACKLOG 122 คำตอบคำถาม BA ใน MTD-240 — ต่อท้าย รหัสจอเดิมไม่เลื่อน
+    { path: 'ส่งตรวจงานหลายคัน', screens: [
+      ['หน้ารายละเอียดแผนเดินทาง — มีคันที่พร้อมส่ง ปุ่มส่งตรวจงานที่หัวหน้า', () => tripDetail('S23 พร้อมส่งตรวจงาน', { trip: HIRE_T, vendor: true, st: HIRE_READY, send: true })],
+      ['กดส่งตรวจงาน — เลือกยานพาหนะที่ส่ง เลือกไว้ทุกคัน', () => tripDetail('S23 เลือกยานพาหนะที่ส่งตรวจ', { trip: HIRE_T, vendor: true, st: HIRE_READY, send: true, sendPick: true })],
+      ['เอาคันที่แจ้งบำรุงรักษาไม่ได้ออก — ส่ง 2 คัน', () => tripDetail('S23 เลือกส่ง 2 คัน', { trip: HIRE_T, vendor: true, st: HIRE_READY, send: true, sendPick: [TRIP_V.sel[1]] })],
+      ['ส่งตรวจงานแล้ว — คันที่เลือกเป็นรอตรวจรับ', async () => { const s = await tripDetail('S23 ส่งตรวจงานหลายคันแล้ว', { trip: HIRE_T, vendor: true, st: Object.assign({}, HIRE_READY, { [TRIP_V.sel[0]]: 'wait', [TRIP_V.sel[2]]: 'wait' }), send: true }); notify(s, 'ส่งตรวจงานแล้ว'); return s; }],
+      ['ส่งตรวจงานไม่สำเร็จ — ทุกคันคงสถานะเดิม', async () => { const s = await tripDetail('S23 ส่งตรวจงานไม่สำเร็จ', { trip: HIRE_T, vendor: true, st: HIRE_READY, send: true }); notify(s, 'ดำเนินการไม่สำเร็จ', true); return s; }]] },
+    ['บำรุงรักษาไม่ได้ระหว่าง Step 1 — ระบุสาเหตุ อะไหล่ตามแผนคืนทั้งหมด', () => stepPage('S23 บำรุงรักษาไม่ได้ Step 1', { vendor: true, step: 1, modal: 'cannot', reason: HIRE_WHY })]]],
   ['S12 · ผู้ดำเนินการ บันทึกผลตรวจน้ำมันไฮดรอลิก', [   // 4 พ.ย. 2569 เลิก popup: ใส่ผลตอนปิดงาน (ถ้ามี) หรือภายหลังที่หน้ารายละเอียดงานรายคัน · ป้ายรอผลที่สถานะงาน
     ['Step 2 สรุปงานก่อนปิดงาน — เลือกเก็บตัวอย่าง ใส่ผลการทดสอบได้ (ถ้ามี)', () => stepPage('S12 Step 2 ผลการทดสอบ', { step: 2, filled: true })],   // 5 พ.ย. 2569 หน้าปิดงานเป็น Step 2 ของ S10
     ['ปิดงานโดยยังไม่มีผล — ป้ายรอผลตรวจน้ำมัน', async () => { const s = await tripDetail('S12 รอผลตรวจน้ำมัน', { st: JOB_MIX, oil: { [JOB_I]: 'wait' } }); notify(s, 'บันทึกงานบำรุงรักษาสำเร็จ'); return s; }],
@@ -4261,7 +4278,7 @@ const FLOW_NODES = {
     'ไฟล์ Excel — ชีตยานพาหนะในแผนเดินทาง': 'D7', 'ไฟล์ Excel — ชีตอะไหล่ของแผนเดินทาง': 'D7' },
   // 10 พ.ย. 2569 S23 เอากลับ (R87) — กล่องในผัง S23 ของไฟล์ 14
   S23: { 'หน้ารายละเอียดแผนเดินทาง มุมผู้รับจ้าง — ยังไม่เริ่มงาน ตรวจแล้ว 0/6': 'D1', 'กดปุ่ม … ของยานพาหนะ — ดูรายละเอียดอย่างเดียว ไม่มีแก้ไข ลบ': 'A0', 'หน้างานรายคัน ยังไม่เริ่ม — อะไหล่ตามแผนดูอย่างเดียว': 'D2',
-    'กดเริ่มงาน — Step 1 ตรวจสภาพก่อนบำรุงรักษา วันดำเนินการอ่านอย่างเดียว': 'A2 D3', 'กดเซ็นลงนาม — ลงนามการตรวจสภาพ': 'D3', 'ตรวจรายการและลงนามครบ — ปุ่มยืนยันการตรวจสภาพกดได้': 'Q4',
+    'กดเริ่มงาน — Step 1 ตรวจสภาพก่อนบำรุงรักษา วันดำเนินการแก้ได้ ผู้ตรวจเป็นชื่อบริษัท': 'A2 D3', 'กดเซ็นลงนาม — ลงนามการตรวจสภาพ': 'D3', 'ตรวจรายการและลงนามครบ — ปุ่มยืนยันการตรวจสภาพกดได้': 'Q4',
     'ยืนยันการตรวจสภาพ — Step 2 สรุปงานก่อนปิดงาน ค่าจ้างจากแผนเดินทางแก้ไม่ได้ ไม่มีราคา': 'A4 D6', 'Validation กรณีไม่ได้ระบุข้อมูล, Out of focus': 'Q2', 'กรอกผลงานครบ': 'A5',
     'ปิดงานสำเร็จ — กลับหน้ารายละเอียดแผนเดินทาง ดำเนินการบำรุงรักษาแล้ว ตรวจแล้ว 1/6': 'D9', 'หน้างานรายคัน ดำเนินการบำรุงรักษาแล้ว — ปุ่มแก้ไขงาน ส่งตรวจงาน': 'D4',
     'กดไอคอนแก้ไขอะไหล่ — แก้จำนวนที่ใช้จริง': 'A6', 'กดเพิ่มอะไหล่ — popup เพิ่มอะไหล่ที่ใช้จริง': 'A6', 'กดไอคอนลบอะไหล่ — ยืนยันเอาออก': 'A6', 'กดส่งตรวจงาน — ยืนยันส่งตรวจงาน': 'A8', 'ส่งตรวจงานแล้ว — รอตรวจรับ': 'D7',
