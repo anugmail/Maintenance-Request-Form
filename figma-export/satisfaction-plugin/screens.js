@@ -16,8 +16,9 @@
      ประเมิน "หน่วยงานที่ให้บริการ" — ระบบเติมให้ ฟอร์มเดียวกัน:
        งานซ่อม = กบค. · Overhaul = กบค. · บำรุงรักษาตามวาระ แผนที่ กบค. ดำเนินการ = กบค. · แผนของกองอื่น (กบผ. กปส. กรย. กส.1 กส.2) = กองที่ดำเนินการ
    ข้อมูลจำลอง = ชุดเดียวกับเว็บ (survey.ts seeds + ?sample=S27):
-     ยังไม่ได้ประเมิน MRZ7100004 73-5019 เพชรบุรี (กบค.) · MRZ7000001 82-6789 ขอนแก่น (กบผ.) · งานซ่อม MTD-691020-007 82-1145 ขอนแก่น (กบค.) · Overhaul ORZ6900002 PO-690201 72-6648 สงขลา (กบค.)
-     ประเมินแล้ว MRZ7000001 82-1145 ขอนแก่น (กบผ. · 47/55) · งานซ่อม MTD-690716-031 82-6789 ขอนแก่น (กบค. · 45/55) · MRZ6900011 80-4458 แพร่ (กรย. · 48/55)
+     ยังไม่ได้ประเมิน MRZ7100004 73-5019 เพชรบุรี (กบค.) · MRZ7000001 82-6789 ขอนแก่น (กบผ.) · งานซ่อม MTD-691020-007 82-1145 ขอนแก่น (กบค.) · Overhaul ORZ6900002 PO-690201 82-6789 ขอนแก่น (กบค.)
+     ประเมินแล้ว MRZ7000001 82-1145 ขอนแก่น (กบผ. · 47/55) · งานซ่อม MTD-690716-031 82-6789 ขอนแก่น (กบค. · 45/55) · MRZ6900011 80-4458 แพร่ (กรย. · 48/55 · ผู้ดูแลคนอื่น ไม่อยู่ในรายการของนายสมชาย)
+     30 พ.ย. 2569 เจ้าของงาน "S27 กรองตามผู้ดูแลยานพาหนะ" ⇒ รายการมุมผู้ดูแลยานพาหนะ = เฉพาะงานที่ caretaker เป็นผู้ดูแลตัวอย่าง (MINE) ตรง inCare ของเว็บ
    ที่มา: component Tabs · Table header · Table · Pill outline · Empty state/Data empty · Section header · Section label · Content item row · Alert · Featured icon · Input label · Rating
      · Text input · Text area · Input dropdown with badges · Side panel header/footer · Primary/Secondary button · Modal · Notification · Mobile table ของไฟล์ (Component) VMS Plus
      + หน้าประเมินผู้รับจ้าง (เฟรมเจ้าของงาน 12 พ.ย. 2569) + แผงตัวกรองของ Vehicle list หน้า 5.2 Vehicle Management ของ UI Release#2 (ชุดเดียวกับ S24 ของบำรุงรักษา) · ไม่มี component ใหม่
@@ -87,16 +88,17 @@ const savg = (a) => { const n = a.filter(Boolean).length; return n ? (ssum(a) / 
 const KIND = { ma: ['บำรุงรักษาตามวาระ', 'Success'], repair: ['งานซ่อม', 'Info'], oh: ['Overhaul', 'Brand'] };   // สีป้ายชุดเดียวกับประเมินผู้รับจ้าง
 const NO_LABEL = { ma: 'เลขที่ MR', repair: 'เลขที่ใบแจ้งซ่อม', oh: 'หมายเลขแผน' };
 const CARETAKER_POS = 'ชก.7';
+const CARETAKER = 'นายสมชาย แก้วมณี';   // ผู้ดูแลยานพาหนะตัวอย่าง (CARETAKER ของเว็บ)
 const TRIP_T1 = 'ตรวจยานพาหนะ ขอนแก่น อุดรธานี ลำปาง', PLAN_T1 = 'บำรุงรักษากระเช้าแก้ไฟ ภาค 1 และภาค 2 ปีงบประมาณ 2570';
 const JOBS = {
   kbk: { kind: 'ma', no: 'MRZ7100004', plate: '73-5019 เพชรบุรี', vtype: 'กระเช้าแก้ไฟ', work: 'ตรวจยานพาหนะ เพชรบุรี', provider: 'กบค.', closed: '05/11/2569',
-    caretaker: 'นายธนกร ศรีสมุทร', owner: 'กฟต.1 เพชรบุรี', pairs: [['ชื่อแผน', 'บำรุงรักษากระเช้าแก้ไฟ กบค. ปีงบประมาณ 2571'], ['ไตรมาส', 'ไตรมาส 1'], ['ผู้ดำเนินการ', 'นายวิชัย ทองดี (กบค.)']] },
+    caretaker: CARETAKER, owner: 'กฟต.1 เพชรบุรี', pairs: [['ชื่อแผน', 'บำรุงรักษากระเช้าแก้ไฟ กบค. ปีงบประมาณ 2571'], ['ไตรมาส', 'ไตรมาส 1'], ['ผู้ดำเนินการ', 'นายวิชัย ทองดี (กบค.)']] },
   ma6789: { kind: 'ma', no: 'MRZ7000001', plate: '82-6789 ขอนแก่น', vtype: 'กระเช้าแก้ไฟ', work: TRIP_T1, provider: 'กบผ.', closed: '04/11/2569',
     caretaker: 'นายสมชาย แก้วมณี', owner: 'กฟฉ.1 ขอนแก่น', pairs: [['ชื่อแผน', PLAN_T1], ['แผนเดินทาง', TRIP_T1], ['ผู้ดำเนินการ', 'นายวิชัย ทองดี (กบผ.)'], ['รับทราบผลเมื่อ', '06/11/2569 10:05 น.']] },
   rp007: { kind: 'repair', no: 'MTD-691020-007', plate: '82-1145 ขอนแก่น', vtype: 'กระเช้าฮอทไลน์', work: 'ไฟส่องสว่างกระเช้าไม่ติด', provider: 'กบค.', closed: '22/10/2569',   // 24 พ.ย. 2569 ตามเว็บ (ไฟล์ 34 ข้อ 23 ก · เดิม MTD-691020-007 ซึ่งเป็นงานส่งอู่ในแบบประเมินผู้รับจ้าง) งานที่ กบค. ซ่อมเอง
     caretaker: 'นายสมชาย แก้วมณี', owner: 'กฟฉ.1 ขอนแก่น', pairs: [['หมายเลขงานซ่อม', 'RAM000261'], ['อาการที่แจ้ง', 'ไฟส่องสว่างกระเช้าไม่ติด'], ['วันที่ / เวลาที่ซ่อมเสร็จ', '22/10/2569 16:00 น.']] },
-  oh: { kind: 'oh', no: 'ORZ6900002', plate: '72-6648 สงขลา', vtype: 'รถกระเช้า', work: 'ซ่อมระบบไฮดรอลิกกระเช้า', provider: 'กบค.', closed: '05/10/2569',
-    caretaker: 'นายอดิศักดิ์ ทองสุข', owner: 'กฟต.3 สงขลา', pairs: [['ชื่อแผน', 'Overhaul ประจำปีงบ 2569 — รถกระเช้า'], ['ใบสั่งจ้างเลขที่', 'PO-690201'], ['ชื่อ Purchase Order', 'ซ่อมระบบไฮดรอลิกกระเช้า'], ['ยี่ห้อ/รุ่น', 'HINO FG1J']] },
+  oh: { kind: 'oh', no: 'ORZ6900002', plate: '82-6789 ขอนแก่น', vtype: 'กระเช้าแก้ไฟ', work: 'ซ่อมระบบไฮดรอลิกกระเช้า', provider: 'กบค.', closed: '05/10/2569',
+    caretaker: CARETAKER, owner: 'กฟฉ.1 ขอนแก่น', pairs: [['ชื่อแผน', 'Overhaul ประจำปีงบ 2569 — รถกระเช้า'], ['ใบสั่งจ้างเลขที่', 'PO-690201'], ['ชื่อ Purchase Order', 'ซ่อมระบบไฮดรอลิกกระเช้า'], ['ยี่ห้อ/รุ่น', 'Isuzu FTR']] },
   ma1145: { kind: 'ma', no: 'MRZ7000001', plate: '82-1145 ขอนแก่น', vtype: 'กระเช้าฮอทไลน์', work: TRIP_T1, provider: 'กบผ.', closed: '05/11/2569',
     caretaker: 'นายสมชาย แก้วมณี', owner: 'กฟฉ.1 ขอนแก่น', pairs: [['ชื่อแผน', PLAN_T1], ['แผนเดินทาง', TRIP_T1], ['ผู้ดำเนินการ', 'นางสาวกนกวรรณ ใจมั่น (กบผ.)'], ['รับทราบผลเมื่อ', '06/11/2569 10:05 น.']],
     done: { answers: [4, 4, 5, 4, 4, 5, 4, 4, 4, 4, 5], at: '06/11/2569 14:20 น.', remark: 'ช่างอธิบายงานที่ทำให้ฟังก่อนส่งคืน ควรแจ้งเวลาถึงล่วงหน้า' } },   // 47 · SAMPLE_DONE + SAMPLE_REMARK ของเว็บ
@@ -112,8 +114,9 @@ const SAMPLE_NOTES = SAMPLE.map((_, i) => (i === 7 ? 'รออะไหล่�
 const SAMPLE_REMARK = 'ช่างมาตรงเวลา อธิบายงานที่ทำก่อนส่งคืนยานพาหนะ';   // SAMPLE_FORM_REMARK ของเว็บ
 const PART_REMARK = 'ช่างมาตรงเวลา';
 const SAVED = { answers: SAMPLE, notes: SAMPLE_NOTES, at: EVAL_AT, remark: SAMPLE_REMARK };   // MRZ7000001 82-6789 หลังกดบันทึก (B.6 · C.4)
-const PENDING = ['kbk', 'ma6789', 'rp007', 'oh'];   // เรียงวันที่ปิดงานใหม่สุดก่อน (evalRows ของเว็บ)
-const DONE = ['ma1145', 'rp031', 'ma4458'];
+const MINE = (k) => JOBS[k].caretaker === CARETAKER;
+const PENDING = ['kbk', 'ma6789', 'rp007', 'oh'].filter(MINE);   // เรียงวันที่ปิดงานใหม่สุดก่อน (evalRows ของเว็บ)
+const DONE = ['ma1145', 'rp031', 'ma4458'].filter(MINE);   // 80-4458 แพร่ ผู้ดูแลคนอื่น (ใช้ในหน้าผล C.2)
 const doneOf = (k, saved) => (saved && saved[k]) || JOBS[k].done;
 const surveyInfo = (j) => { const s = j.caretaker.indexOf(' '); return [j.plate, j.caretaker.slice(0, s), j.caretaker.slice(s + 1), CARETAKER_POS, j.owner]; };
 const jobPairs = (j) => [['ประเภทงาน', KIND[j.kind][0]], [NO_LABEL[j.kind], j.no], ['ทะเบียน', j.plate], ['ประเภทยานพาหนะ', j.vtype]].concat(j.pairs, [['วันที่ปิดงาน', j.closed], [PROVIDER, j.provider]]);
@@ -233,7 +236,7 @@ async function resultScreen(name, k, saved) {
 const KBK = (k) => JOBS[k].provider === 'กบค.';   // rowsFor ของเว็บ: บทบาท กบค. เห็นเฉพาะงานที่ประเมิน กบค.
 const KBK_VIEW = { readOnly: true, pending: PENDING.filter(KBK), done: DONE.filter(KBK) };   // ยังไม่ได้ประเมิน MRZ7100004 MTD-691020-007 ORZ6900002 · ประเมินแล้ว MTD-690716-031
 const NOT_FOUND_Q = '99-9999';   // คำค้นที่ไม่ตรงงานไหน (เลขที่งาน ทะเบียน งาน หน่วยงานที่ให้บริการ) — ค่าเดียวกับ S24 ค้นหาไม่พบของบำรุงรักษา
-const AFTER_SAVE = { tab: 1, pending: ['kbk', 'rp007', 'oh'], done: ['ma1145', 'ma6789', 'rp031', 'ma4458'], saved: { ma6789: SAVED } };   // เรียงวันที่ปิดงาน (82-1145 05/11 ก่อน 82-6789 04/11)
+const AFTER_SAVE = { tab: 1, pending: ['kbk', 'rp007', 'oh'], done: ['ma1145', 'ma6789', 'rp031', 'ma4458'].filter(MINE), saved: { ma6789: SAVED } };   // เรียงวันที่ปิดงาน (82-1145 05/11 ก่อน 82-6789 04/11)
 const LIST_STATES = [
   ['แท็บยังไม่ได้ประเมิน — งานที่ปิดแล้ว', () => listScreen('S1 ยังไม่ได้ประเมิน', { tab: 0 })],
   ['แท็บประเมินแล้ว', () => listScreen('S1 ประเมินแล้ว', { tab: 1 })],
