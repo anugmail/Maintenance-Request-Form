@@ -687,11 +687,24 @@ const partCell = (l) => l.length ? { text: l.length + ' รายการ', sub
 /* ตารางอะไหล่รวมตามรายการ (R81 · 6 พ.ย. 2569 เจ้าของงาน "ถ้าเพิ่ม คอลัมน์ ก็ส่งผลกระทบกับ หน้าอื่นๆที่เป็นหน้าที่เหมือนกันด้วย ตอน export ก็เกี่ยวข้องด้วย")
    ชุดเดียวใช้ทุกที่: อะไหล่ในไตรมาส (S1 S19) · อะไหล่ในแผน (S2) · อะไหล่ในไตรมาส n (หน้าไตรมาส) · แดชบอร์ดแท็บรวมตามรายการ (S4) · ไฟล์ PDF และ Excel ที่ส่งออก
    คอลัมน์ ชนิด · ประเภท · จำนวน ตามที่เจ้าของงานสั่ง (S2) + รหัสอะไหล่ (รีวิว S4 "ค้นหาจาก ชื่ออะไหล่ รหัสอะไหล่") · แถว = qAgg [ชื่อ, รหัส, ประเภท, จำนวน, หน่วย] · เพิ่ม/ลดคอลัมน์ที่นี่ที่เดียว */
-const QPART_COLS = [['ชนิด', 0, 'Lead text'], ['รหัสอะไหล่', 150], ['ประเภท', 160], ['จำนวน', 120], ['หน่วย', 110]];
+/* 9 ธ.ค. 2569 เจ้าของงาน _"อยากให้มีอีก column นึงเป็น smart inventory อะไหล่ที่เบิก กับอะไหล่ใน smart inventory"_ · _"อะไหล่ใน smart มีเท่าไร และจะส่งเบิกจริงคือตอนที่อนุมัติแผนการเดินทาง"_ · _"ปรับใน prototype ให้ด้วย และทุกที่"_
+   ⇒ ตารางอะไหล่รวมตามรายการทุกชุด (QPART_COLS · USED_COLS · แยกรายคันของ S4) เพิ่ม 2 คอลัมน์ก่อนหน่วย ดูอย่างเดียว · แทนของเดิม 6 พ.ย. 2569 "ไม่ต้องมีจาก smart inventory"
+   อะไหล่ใน Smart Inventory = ยอดคงเหลือตามรหัสอะไหล่ (SI_STOCK ชุดเดียวกับคงเหลือของ PARTS) · รายการที่ระบุเอง (ไม่มีรหัสใน Smart Inventory) = "-"
+   อะไหล่ที่เบิกจริง = ยอดที่ระบบส่งเบิกตอนผู้อนุมัติอนุมัติแผนเดินทาง = อะไหล่ (เบิก) ของแผนเดินทางที่อนุมัติแล้ว · ระดับไตรมาส = รวมแผนเดินทางที่อนุมัติแล้ว · ยังไม่อนุมัติ / ไม่มี Smart Inventory = "-" · ไม่เตือนเมื่อเบิกเกินคงเหลือ */
+const SI_COLS = [['อะไหล่ใน Smart Inventory', 190], ['อะไหล่ที่เบิกจริง', 140]];
+const QPART_COLS = [['ชนิด', 0, 'Lead text'], ['รหัสอะไหล่', 150], ['ประเภท', 160], ['จำนวน', 120]].concat(SI_COLS, [['หน่วย', 110]]);
+const SI_STOCK = Object.fromEntries(PARTS.map(p => [p[1], p[5]]));
+const partName = (v) => typeof v === 'object' ? v.text : v;
+const ISSUED_ST = ['approved', 'done'];   // แผนเดินทางที่อนุมัติแล้ว (ส่งเบิกแล้ว) · รออนุมัติ ส่งกลับแก้ไข ยกเลิกการส่งอนุมัติ = ยังไม่ส่งเบิก
+const issuedOf = (rows) => Object.fromEntries(rows.map(r => [partName(r[0]), +r[3] || 0]));   // แถว [ชื่อ, รหัส, ประเภท, จำนวน, หน่วย] → { ชื่อ: ยอดส่งเบิก }
+const sumIssued = (list) => list.reduce((a, m) => { Object.keys(m).forEach(k => { a[k] = (a[k] || 0) + m[k]; }); return a; }, {});
+const siCells = (r, issued) => { const s = SI_STOCK[r[1]], n = s != null && issued ? issued[partName(r[0])] || 0 : 0; return [s != null ? s : '-', n > 0 ? String(n) : '-']; };
+const qpRows = (rows, issued) => rows.map(r => r.slice(0, 4).concat(siCells(r, issued), r.slice(4)));   // แถว 5 ช่อง → QPART_COLS · issued ไม่ส่ง = ยังไม่มีแผนเดินทางที่อนุมัติ
+const fitCols = (cols) => cols.map(c => [c[0], 0].concat(c.slice(2)));   // กรอบแคบ (popup 800 · PDF A4) ทุกคอลัมน์ยืดเท่ากัน แบบ tripVCols({ fill })
 /* 30 พ.ย. 2569 BACKLOG 108 (v2) อะไหล่ในแผน ในไตรมาส และของแผนเดินทาง (หลังสร้าง) แยก "อะไหล่ (เบิก)" กับ "อะไหล่ (ใช้จริง)" ทั้งจอและไฟล์ส่งออก (เว็บ USED_COLS usedRow) · ฟอร์มแผน ฟอร์มแผนเดินทาง และแดชบอร์ด S4 ยังใช้ QPART_COLS
-   usedRows(rows, used) · used = { ชื่ออะไหล่: จำนวนที่ใช้จริง } ไม่ส่ง = 0 ทุกแถว */
+   usedRows(rows, used, issued) · used = { ชื่ออะไหล่: จำนวนที่ใช้จริง } ไม่ส่ง = 0 ทุกแถว · issued = ยอดส่งเบิกจริง (9 ธ.ค. 2569) */
 const USED_COLS = QPART_COLS.slice(0, 3).concat([['อะไหล่ (เบิก)', 130], ['อะไหล่ (ใช้จริง)', 140]], QPART_COLS.slice(4));
-const usedRows = (rows, used) => rows.map(r => r.slice(0, 4).concat([String((used || {})[typeof r[0] === 'object' ? r[0].text : r[0]] || 0), r[4]]));
+const usedRows = (rows, used, issued) => rows.map(r => r.slice(0, 4).concat([String((used || {})[partName(r[0])] || 0)], siCells(r, issued), [r[4]]));
 /* อะไหล่ในไตรมาส = รวมจากรถที่จัดการแล้ว: น้ำมันไฮดรอลิก (คันที่เปลี่ยน · 30 ลิตรต่อคัน) + อะไหล่อื่นๆ ที่เลือกจากคลัง + รายการที่ระบุเอง */
 const qAgg = (cars, picks, oils, manualCars) => {
   const rows = PARTS.map((p, x) => { const n = x === 0 ? cars.filter(i => oils[i] === 1 || oils[i] === 2).length * +OIL_SPEC.litre : CAR_QTY[x] * cars.filter(i => (picks[i] || []).indexOf(x) >= 0).length; return [p[0], p[1], p[2], String(n), p[4]]; }).filter(r => +r[3] > 0);
@@ -796,7 +809,7 @@ async function planForm(name, o) {
   const inQs = Object.keys(alloc).map(Number).filter(i => !q || alloc[i] === q);
   const qRows = qAgg(inQs.filter(i => draw[i] !== 'none'), o.picks || {}, o.oils || {}, o.manualCars || []);
   const partsSec = col('Section', [await section(q ? 'อะไหล่ในไตรมาส ' + q : 'อะไหล่รวมทุกไตรมาส')], 16);   // 9 พ.ย. 2569 เจ้าของงาน "เอาเลขออกไปเลยได้ป่ะ" ⇒ ไม่มีตัวเลขจำนวนชนิด
-  add(partsSec, qRows.length ? await tblShort(QPART_COLS, qRows) :
+  add(partsSec, qRows.length ? await tblShort(QPART_COLS, qpRows(qRows)) :   // ฟอร์มแผนยังไม่มีแผนเดินทางที่อนุมัติ ⇒ อะไหล่ที่เบิกจริง "-" (9 ธ.ค. 2569)
     await noParts(!q ? ALL_Q_PARTS_EMPTY : inQs.length ? 'กดไอคอนเบิกอะไหล่ที่แถวยานพาหนะ รายการจะรวมมาที่นี่' : 'เพิ่มยานพาหนะเข้าไตรมาสนี้ก่อน แล้วจึงจัดการอะไหล่ทีละคันได้'), 'h');
   /* รีวิว 5 พ.ย. 2569 "ต้องกรอกข้อมูลที่ require ครบถึงจะ enable ปุ่ม" + 6 พ.ย. 2569 "บังคับให้กรอกอะใหล่ทุกคัน"
      ⇒ ปุ่มบันทึกและส่งอนุมัติกดได้เมื่อ ชื่อแผน · ปีงบประมาณ · มียานพาหนะในแผนอย่างน้อย 1 คัน · ทุกคันกำหนดอะไหล่แล้ว (เบิกพร้อมรายการ หรือ ไม่เบิก)
@@ -1246,10 +1259,15 @@ async function dashNote(s) { const n = dF(DASH_BOX.note + 'แหล่งข้
 const DASH_PLANS = () => [planAs('approved'), PLANS[0], PLANS[1]];   // แผนที่อนุมัติแล้วของปีงบประมาณ 2570 (ค่าสมมติ)
 const DASH_TABS = ['รวมตามรายการ', 'แยกรายคัน', 'ความคืบหน้าของแผน'];
 const sortAll = (cols) => cols.map((c, i) => c[0] ? [c[0], c[1], c[2] || 'Text', i === 0 ? 'Down' : 'Swap'] : c);
+/* 9 ธ.ค. 2569 + อะไหล่ใน Smart Inventory · อะไหล่ที่เบิกจริง (SI_COLS) · ยอดส่งเบิกจริงทุกแผน (ค่าสมมติ) = แผนเดินทางที่อนุมัติแล้วของ MRZ7000001 ไตรมาส 1 (ยอดเท่าอะไหล่ในไตรมาส 1 ของหน้าไตรมาส) · รายการที่ระบุเอง "-" */
 const DASH_AGG = PARTS.map((p, i) => [p[0], p[1], p[2], String([540, 60, 60, 54, 16][i]), p[4]]).concat([[MANUAL.name, MANUAL.code || '-', 'เพิ่มเอง', '4', 'ชิ้น']]);   // ยอดรวมทุกแผน (ค่าสมมติ) · คันที่ไม่เบิกอะไหล่ไม่รวม
-const DASH_CAR_COLS = [['ทะเบียน', 170, 'Lead text'], ['เลขที่ MR', 140], ['ไตรมาส', 100], ['ชนิด', 0], ['รหัสอะไหล่', 130], ['ประเภท', 110], ['จำนวน', 100], ['หน่วย', 90]];
+const DASH_AGG_ROWS = qpRows(DASH_AGG, issuedOf(PARTS));   // แถวตาราง QPART_COLS (DASH_AGG คงแถว 5 ช่องให้การ์ดตัวเลขและกราฟ)
+/* แยกรายคัน 9 ธ.ค. 2569: Table ของไลบรารีมี 8 คอลัมน์ ⇒ เพิ่ม 2 คอลัมน์ Smart Inventory แล้ว ไตรมาสเป็นบรรทัดรองของทะเบียน · ประเภทเป็นบรรทัดรองของชนิด (แบบ unitSub ของ R82) — รอเจ้าของงานเคาะ
+   อะไหล่ที่เบิกจริง (ค่าสมมติ) = คันในไตรมาส 1 ของ MRZ7000004 (แผนเดินทางอนุมัติแล้ว ตาม DASH_PROG) · ไตรมาสอื่น "-" */
+const DASH_CAR_COLS = [['ทะเบียน', 170, 'Lead text'], ['เลขที่ MR', 140], ['ชนิด', 0], ['รหัสอะไหล่', 130], ['จำนวน', 100]].concat(SI_COLS, [['หน่วย', 90]]);
 const DASH_CAR_ROWS = () => [].concat(...[0, 1, 2].map(i => (A_OILS[i] === 1 || A_OILS[i] === 2 ? [0] : []).concat((A_PICKS[i] || []).filter(x => x !== 0))
-  .map(x => [CAND[i][0], { text: NP[0], sub: PLAN_UNIT[NP[0]] }, 'ไตรมาส ' + A_ALL[i], PARTS[x][0], PARTS[x][1], PARTS[x][2], x === 0 ? OIL_SPEC.litre : String(CAR_QTY[x]), PARTS[x][4]])));
+  .map(x => { const qty = x === 0 ? OIL_SPEC.litre : String(CAR_QTY[x]), si = siCells([PARTS[x][0], PARTS[x][1]], A_ALL[i] === 1 ? { [PARTS[x][0]]: +qty } : null);
+    return [{ text: CAND[i][0], sub: 'ไตรมาส ' + A_ALL[i] }, { text: NP[0], sub: PLAN_UNIT[NP[0]] }, { text: PARTS[x][0], sub: PARTS[x][2] }, PARTS[x][1], qty].concat(si, [PARTS[x][4]]); })));
 const QST = { todo: ['ยังไม่เริ่ม', 'Gray'], doing: ['กำลังดำเนินการ', 'Info'], done: ['เสร็จแล้ว', 'Success'] };
 const DASH_PROG_COLS = [['เลขที่ MR', 150, 'Lead text'], ['ชื่อแผน', 0], ['ไตรมาส', 110], ['แผนเดินทาง', 120], ['ยานพาหนะบำรุงรักษาแล้ว', 200], ['สถานะ', 150, 'Badge'], ['', 60]];
 /* [เลขที่ MR, ไตรมาส, แผนเดินทาง (ใบ), บำรุงรักษาแล้ว, ยานพาหนะในไตรมาส, สถานะ] — ค่าสมมติ · MRZ7000001 ไตรมาส 1 ตรงกับหน้าไตรมาส 1 (แผนเดินทาง 2 ใบ) */
@@ -1275,7 +1293,7 @@ function metricRow(items) {   // desktop: 4 ใบเต็มแถว gap 24 (
   }
   const r = frame('Metrics', 'HORIZONTAL', { gap: 24 }); items.forEach(m => { r.appendChild(m); m.layoutGrow = 1; }); return r;
 }
-const DASH_TABLE = (tab, kbk) => tab === 0 ? [sortAll(QPART_COLS), DASH_AGG] : tab === 1 ? [sortAll(DASH_CAR_COLS), DASH_CAR_ROWS()] : [sortAll(DASH_PROG_COLS), DASH_PROG.filter(dashMine(kbk)).map(dashProgRow)];
+const DASH_TABLE = (tab, kbk) => tab === 0 ? [sortAll(QPART_COLS), DASH_AGG_ROWS] : tab === 1 ? [sortAll(DASH_CAR_COLS), DASH_CAR_ROWS()] : [sortAll(DASH_PROG_COLS), DASH_PROG.filter(dashMine(kbk)).map(dashProgRow)];
 /* S4 แบบ VMS+ (12 พ.ย. 2569 · R106 · ชุดวาดด้านบน) — ลำดับ: หัวแดชบอร์ด → เรื่องที่ควรดู → ตัวกรองที่เลือก → การ์ดตัวเลข 6 ใบ → กราฟ 4 ใบ → แท็บ 3 แท็บเดิม + Table header + Table → หมายเหตุแหล่งข้อมูล
    ตัวเลขทุกส่วนคิดจากข้อมูลเดิมของหน้า (DASH_PLANS · รายไตรมาสของแผน · DASH_PROG · DASH_AGG · อะไหล่รายคันของแผน MRZ7000004) ไม่เพิ่มแหล่งข้อมูล
    ที่ทำไม่ได้จากข้อมูลเดิม (ตัดออก แจ้งเจ้าของงาน): อะไหล่รายไตรมาส (DASH_AGG เป็นยอดทั้งปี) · ไตรมาสที่บำรุงรักษาช้ากว่ากำหนด (ไม่มีวันครบกำหนดรายไตรมาส) · อะไหล่ตามหน่วยงานผู้ขอเบิก (แสดงยานพาหนะตามหน่วยงานแทน) */
@@ -1342,7 +1360,7 @@ async function partsDash(name, o) {
   /* ตารางท้ายหน้า: แท็บ 3 แท็บเดิม + Table header (ค้นหา · ตัวกรอง · ส่งออก) + Table เรียงได้ทุกคอลัมน์ + แบ่งหน้า */
   let [cols, rows] = DASH_TABLE(tab, o.kbk);
   if (tab === 2) rows = DASH_PROG.filter(dashMine(o.kbk)).filter(r => (!o.q || r[1] === o.q) && (!plan || r[0] === plan)).map(dashProgRow);
-  if (o.alert === 'noparts') rows = DASH_NOPARTS.map(i => [CAND[i][0], { text: NP[0], sub: PLAN_UNIT[NP[0]] }, 'ไตรมาส ' + A_ALL[i], 'ไม่เบิกอะไหล่', '-', '-', '0', '-']);
+  if (o.alert === 'noparts') rows = DASH_NOPARTS.map(i => [{ text: CAND[i][0], sub: 'ไตรมาส ' + A_ALL[i] }, { text: NP[0], sub: PLAN_UNIT[NP[0]] }, 'ไม่เบิกอะไหล่', '-', '0', '-', '-', '-']);   // 9 ธ.ค. 2569 ชุด DASH_CAR_COLS ใหม่
   const sec = col('Section', [], 24); add(page, sec, 'h');
   add(sec, await tabs(DASH_TABS.map((t, i) => [t, i === 0 ? DASH_AGG.length : i === 1 ? (o.alert ? rows.length : 214) : (tab === 2 ? rows.length : DASH_PROG.filter(dashMine(o.kbk)).length)]), tab), 'h');
   add(sec, await tableHeader({ placeholder: DASH_HINT[tab], query: o.query, chips: o.chips, filterCount: (o.chips || []).length || null, more: [{ text: 'ส่งออก', icon: 'download-24-300-round' }] }), 'h');
@@ -1389,7 +1407,7 @@ const DOC_HEAD = (title, filter) => [title, kv([['หน่วยงานที
 async function dashPdf(name) {
   return docFrame(name, 794, 1123, async () => {
     const [t, k] = DOC_HEAD('รายงานอะไหล่ของแผนที่อนุมัติแล้ว · ปีงบประมาณ 2570', 'ปีงบประมาณ 2570 · แผน MRZ7000001');
-    return [await sectionLabel(t), k, col('Section', [await sectionLabel('รวมตามรายการ (' + DASH_AGG.length + ')'), await tbl(QPART_COLS, DASH_AGG)], 12)];
+    return [await sectionLabel(t), k, col('Section', [await sectionLabel('รวมตามรายการ (' + DASH_AGG.length + ')'), await tbl(fitCols(QPART_COLS), DASH_AGG_ROWS)], 12)];   // 9 ธ.ค. 2569 7 คอลัมน์ A4 กว้างไม่พอ ⇒ ยืดเท่ากัน
   });
 }
 async function dashXls(name, sheet) {
@@ -1420,6 +1438,9 @@ const Q_PARTS_EMPTY = 'ไตรมาสนี้ไม่มีอะไหล
 const PLAN_NO_PARTS = 'แผนนี้ไม่มีอะไหล่ที่ต้องเบิก';   // 13 พ.ย. 2569 ไฟล์ 34 ข้อ 5 (ก): หน้ารายละเอียดแผนแบบดูอย่างเดียว (ผู้อนุมัติ S2 · กบค. ดูแผนหน่วยงานอื่น · รออนุมัติ) แท็บรวมทุกไตรมาส ไม่บอกให้กดปุ่ม … ที่คนดูกดไม่ได้ · ข้อความชุดเดียวกับเว็บ PlanParts.tsx   // บรรทัดรองของ Empty state หัวข้ออะไหล่ในไตรมาส n (ชุดเดียวกับ S2 อะไหล่ในแผน)
 const TRIP_COLS = [['ชื่อแผนเดินทาง', 0, 'Lead text'], ['ช่วงวัน', 220], ['ยานพาหนะ (คัน)', 100], ['ผู้ดำเนินการ', 260], ['สถานะ', 150, 'Badge'], ['', 72]];
 const tripPlaces = (t) => { const n = new Set(t.sel.map(i => tripLoc(i, t.locs))).size, own = t.sel.filter(i => !t.locs[i]).length; return n + ' แห่ง' + (own ? ' (สำนักงานเจ้าของยานพาหนะ ' + own + ' คัน)' : ''); };
+/* 9 ธ.ค. 2569 เจ้าของงาน _"action จัดการอะไหล่ ในหน้าไตรมาส กดแล้วไปหน้าจัดการอะไหล่"_ ⇒ ตารางยานพาหนะในไตรมาส ไอคอนหน้าปุ่ม … (lead แบบ PARTS_LEAD ของฟอร์มแผน · ไอคอนเดียวกัน)
+   เฉพาะคันที่ยังไม่ปิดงาน (เสร็จสิ้น · บำรุงรักษาไม่ได้ ไม่มี) · desktop เมนู … ไม่มีรายการนี้ · มือถือกางบนการ์ด (extraIcon ช่อง Print) · กดแล้วไปหน้าจัดการอะไหล่ของคันนั้น (carPartsScreen from 'quarter') */
+const Q_PARTS_ITEM = ['จัดการอะไหล่', PARTS_ITEM[1]], Q_PARTS_LEAD = [Q_PARTS_ITEM[1]];
 async function tripList(name, o) {
   o = o || {};
   const trips = o.trips || [];
@@ -1443,7 +1464,8 @@ async function tripList(name, o) {
          เบอร์ติดต่อ = เบอร์บรรทัดบน ชื่อผู้ดูแลบรรทัดรอง แบบ tripPhoneCell (9 พ.ย. 2569 · 10 พ.ย. 2569 แก้จุดนี้ที่ยังเป็นชื่อบน เบอร์ล่าง) */
       const base = i >= 0 ? tripVCells(i, k >= 0 ? trips[k] : {}, { drop: ['สถานที่บำรุงรักษา'] }) : [c[0], typeOf(c), c[1], c[2], { text: c[3], sub: c[4] }, '—'];
       if (sub) base[0] = { text: c[0], sub };
-      return base.concat([J[c[0]] ? { pill: WSTAT[J[c[0]]] } : k >= 0 ? { text: trips[k].name, sub: 'เพิ่มเข้าแผนเดินทางแล้ว' } : { pill: ['ยังไม่มีแผนเดินทาง', 'Gray'] },   /* 6 พ.ย. 2569 เจ้าของงาน "หลังจากสร้างแผนการเดินทางแล้ว รถที่เพิ่ม จะแสดงว่าถูกเพิ่มแล้ว" */ J[c[0]] === 'done' ? { menu: 1, items: [MENU[0]] } : J[c[0]] ? { menu: 1, items: [MENU[0], MAINT_ITEM, MOVE_ITEM] } : { menu: 1, items: k >= 0 ? [MENU[0], MENU[1]] : [MENU[0], MENU[1], MOVE_ITEM, MENU[2]] }]); }),   /* 2 ธ.ค. 2569 BACKLOG 115 (v2) ดูรายละเอียดข้อแรก ทุกแถว รวมคันเสร็จสิ้น (เว็บ quarter/trips) */   /* 20 พ.ย. 2569 desktop เมนู … (แก้ไข · ย้ายไปไตรมาสอื่นเมื่อยังไม่อยู่ในแผนเดินทาง · ลบ) แทนไอคอน */ qAll.length > qCars.length ? { pagination: { shown: qCars.length, total: qAll.length } } : {})], 16);
+      return base.concat([J[c[0]] ? { pill: WSTAT[J[c[0]]] } : k >= 0 ? { text: trips[k].name, sub: 'เพิ่มเข้าแผนเดินทางแล้ว' } : { pill: ['ยังไม่มีแผนเดินทาง', 'Gray'] },   /* 6 พ.ย. 2569 เจ้าของงาน "หลังจากสร้างแผนการเดินทางแล้ว รถที่เพิ่ม จะแสดงว่าถูกเพิ่มแล้ว" */ J[c[0]] === 'done' ? { menu: 1, items: [MENU[0]] } : J[c[0]] ? { menu: 1, items: [MENU[0], MAINT_ITEM, MOVE_ITEM] } : { menu: 1, lead: Q_PARTS_LEAD, items: (k >= 0 ? [MENU[0], MENU[1]] : [MENU[0], MENU[1], MOVE_ITEM, MENU[2]]).concat([Q_PARTS_ITEM]) }]); }),   /* 9 ธ.ค. 2569 ไอคอนจัดการอะไหล่หน้าปุ่ม … (Q_PARTS_LEAD) เฉพาะคันที่ยังไม่ปิดงาน */   /* 2 ธ.ค. 2569 BACKLOG 115 (v2) ดูรายละเอียดข้อแรก ทุกแถว รวมคันเสร็จสิ้น (เว็บ quarter/trips) */   /* 20 พ.ย. 2569 desktop เมนู … (แก้ไข · ย้ายไปไตรมาสอื่นเมื่อยังไม่อยู่ในแผนเดินทาง · ลบ) แทนไอคอน */ qAll.length > qCars.length ? { pagination: { shown: qCars.length, total: qAll.length } } : {})], 16);
+  if (MOB) extraIcon(cars, qCars.map(([c]) => [J[c[0]] ? {} : { menu: 1, items: [Q_PARTS_ITEM] }]), Q_PARTS_ITEM, 'Print');   // 9 ธ.ค. 2569 มือถือ: จัดการอะไหล่กางบนการ์ดช่อง Print (ดู แก้ไข ลบ ใช้ 3 ช่องแล้ว · ข้อ 14)
   const free = qAll.filter(([, i]) => i < 0 || tripOf(i) < 0).length;   // 5 พ.ย. 2569 รีวิว "สามารถสร้างแผนได้จนกว่าจะไม่เหลือรถอยู่แล้ว" ⇒ รถทุกคันอยู่ในแผนเดินทางแล้ว ปุ่มกดไม่ได้
   const sec = col('Section', [await sectionLabel('แผนเดินทาง', { badge: trips.length, buttons: [{ kind: 'Primary button', text: 'สร้างแผนเดินทาง', icon: 'add-24-300-round', disabled: !free }] })], 16);
   if (trips.length) {   // 30 พ.ย. 2569 BACKLOG 108 (v2) ใบรออนุมัติ = เมนู … ยกเลิกการส่งอนุมัติ · ใบที่ยกเลิก = เมนู … แก้ไข ลบ · สถานะอื่นลูกศรเปิดใบ
@@ -1457,7 +1479,9 @@ async function tripList(name, o) {
   /* 9 พ.ย. 2569 (ตามเว็บ): รายการที่จำนวนเป็น 0 ไม่แสดง · ไม่เหลือสักรายการ (ยานพาหนะในไตรมาสไม่เบิกอะไหล่ทุกคัน หรือไม่มียานพาหนะ) = Empty state/Data empty
      ข้อความเดียวกับหัวข้ออะไหล่ในแผนของ S2 (planPartsSec): "ยังไม่มีรายการอะไหล่" / "ไตรมาสนี้ไม่มีอะไหล่ที่ต้องเบิก" · o.parts.qty = [] ⇒ จอว่าง */
   const pq = o.parts || {}, qParts = PARTS.map((p, x) => [(pq.subs || {})[x] ? { text: p[0], sub: pq.subs[x] } : p[0], p[1], p[2], String(pq.qty ? pq.qty[x] || 0 : p[3]), p[4]]).filter(r => +r[3] > 0);
-  const parts = col('Section', [await sectionLabel('อะไหล่ใน' + Q), qParts.length ? await tblShort(USED_COLS, usedRows(qParts, o.used)) : await noParts(Q_PARTS_EMPTY)], 16);
+  /* 9 ธ.ค. 2569 อะไหล่ที่เบิกจริงของไตรมาส = รวมแผนเดินทางที่อนุมัติแล้ว (ISSUED_ST) · ไม่มี = "-" */
+  const issued = sumIssued(trips.filter(t => ISSUED_ST.indexOf(t.st) >= 0).map(t => issuedOf(tripParts(t.sel))));
+  const parts = col('Section', [await sectionLabel('อะไหล่ใน' + Q), qParts.length ? await tblShort(USED_COLS, usedRows(qParts, o.used, issued)) : await noParts(Q_PARTS_EMPTY)], 16);
   add(page, col('Content', [await vehicleInfo(o.q ? PLAN_KV.map(([k, v]) => k === 'ไตรมาส' ? [k, Q + ' (' + qAll.length + ' คัน)'] : [k, v]) : TRIP_KV, 'รายละเอียดแผน'), cars, parts, sec], 32), 'h');
   if (MOB) qCars.forEach(([c], r) => { if (J[c[0]] && J[c[0]] !== 'done') moveCard(scr, r, o.moveOff); });   // S25 มือถือ: ปุ่ม "ย้ายไปไตรมาสอื่น" บนการ์ด (Mobile table item Style=Action buttons)
   return scr;
@@ -1490,9 +1514,10 @@ const tripWage = () => HIRE_COST.wage;   // 6 พ.ย. 2569 + ประเภท
    หน้า Create/Edit (ฟอร์ม S6 S9) = Section header + Badge (R3) · หน้า Detail (S7 S8 S10) = Section label "(n)" (R5 R11) · ไม่มียานพาหนะ = Empty state/Data empty "ยังไม่มีรายการอะไหล่" แบบ noParts ของ S1
    วางต่อจากตารางยานพาหนะในแผนเดินทาง (แบบหัวข้ออะไหล่ในไตรมาส n ของหน้าไตรมาส) */
 const TRIP_PARTS_EMPTY = 'เพิ่มยานพาหนะเข้าแผนเดินทางแล้ว อะไหล่ของยานพาหนะแต่ละคันจะรวมมาที่นี่';
-async function tripPartsSec(sel, detail, used) {   // used = จำนวนที่ใช้จริงหลังปิดงาน (หน้า Detail เท่านั้น)
+async function tripPartsSec(sel, detail, used, approved) {   // used = จำนวนที่ใช้จริงหลังปิดงาน (หน้า Detail เท่านั้น) · approved = แผนเดินทางอนุมัติแล้ว ⇒ อะไหล่ที่เบิกจริง = อะไหล่ (เบิก) (9 ธ.ค. 2569 · ก่อนอนุมัติ "-")
   const rows = tripParts(sel), head = detail ? await sectionLabel('อะไหล่ของแผนเดินทาง') : await section('อะไหล่ของแผนเดินทาง'); // 9 พ.ย. 2569 เจ้าของงาน "เอาเลขออกไปเลยได้ป่ะ ถ้าหมายถึงจำนวนชนิด" ⇒ หัวข้ออะไหล่รวมตามรายการไม่มีตัวเลขจำนวนชนิด
-  return col('Section', [head, rows.length ? await (detail ? tblShort(USED_COLS, usedRows(rows, used)) : tblShort(QPART_COLS, rows)) : await noParts(TRIP_PARTS_EMPTY)], 16);
+  const issued = approved ? issuedOf(rows) : null;
+  return col('Section', [head, rows.length ? await (detail ? tblShort(USED_COLS, usedRows(rows, used, issued)) : tblShort(QPART_COLS, qpRows(rows, issued))) : await noParts(TRIP_PARTS_EMPTY)], 16);
 }
 async function tripForm(name, o) {
   o = o || {};
@@ -1707,7 +1732,7 @@ async function tripDetail(name, o) {   // หน้ารายละเอี�
   add(page, col('Content', [await vehicleInfo(tripKv(t).concat([['ความคืบหน้า', prog]]), 'รายละเอียดแผนเดินทาง'),
     // ตัวนับ = Badge outline ใน Section header แบบ "รายการยานพาหนะในสัญญา" + Badge "2 รายการ" หน้า 5.1 Rental Contract Management ของ UI Release#2 (Section label ไม่มีช่อง Badge)
     col('Section', [await section('ยานพาหนะในแผนเดินทาง', { badge: counter }), await tblShort(TRIP_JOB_COLS, rows)], 16),
-    await tripPartsSec(t.sel, true, cnt('done') ? CLOSE_USED : null)], 32), 'h');   // 6 พ.ย. 2569 อะไหล่ของแผนเดินทาง (R82) · 30 พ.ย. 2569 BACKLOG 108 (v2) คันที่ปิดงานแล้วมียอดใช้จริง
+    await tripPartsSec(t.sel, true, cnt('done') ? CLOSE_USED : null, true)], 32), 'h');   // 6 พ.ย. 2569 อะไหล่ของแผนเดินทาง (R82) · 30 พ.ย. 2569 BACKLOG 108 (v2) คันที่ปิดงานแล้วมียอดใช้จริง
   const i0 = t.sel[0];
   if (o.menu) planMenu(scr, v ? VENDOR_MENU : JOB_MENU[st(i0)]);   // ใบจ้างที่หน่วยงานปิดงานแทน (S10) = เมนูชุดเดียวกับแผนดำเนินการเอง · มุมผู้รับจ้าง (S23) = ดูรายละเอียดอย่างเดียว (R87)
   if (o.edit) await tripCarEdit(scr, i0, t.phones, t.locs, { trip: t });   // 6 พ.ย. 2569 popup มีวันดำเนินการด้วย (R83)
@@ -1729,7 +1754,7 @@ async function tripPdf(name, page, t) {
   t = t || JOB_T;
   return docFrame(name, 794, 1123, async () => {
     const [h, k] = tripDocHead(t, page), parts = tripParts(t.sel);
-    if (page === 2) return [await h, k, col('Section', [await sectionLabel('อะไหล่ของแผนเดินทาง'), await tblShort(USED_COLS, usedRows(parts))], 12)];
+    if (page === 2) return [await h, k, col('Section', [await sectionLabel('อะไหล่ของแผนเดินทาง'), await tblShort(fitCols(USED_COLS), usedRows(parts, null, issuedOf(parts)))], 12)];   // 9 ธ.ค. 2569 8 คอลัมน์ A4 ยืดเท่ากัน · แผนเดินทางอนุมัติแล้ว
     return [await h, k, col('Section', [await sectionLabel('รายละเอียดแผนเดินทาง'), kv(tripKv(t), 4)], 12),
       col('Section', [await sectionLabel('ยานพาหนะในแผนเดินทาง', { badge: t.sel.length }), await tblShort(tripVCols({ unitSub: true, fill: true }), t.sel.map(i => tripVCells(i, t, { unitSub: true })))], 12)];   // A4 กว้างไม่พอ 7 คอลัมน์ ⇒ หน่วยงานเป็นบรรทัดรองของทะเบียน
   });
@@ -1737,7 +1762,7 @@ async function tripPdf(name, page, t) {
 async function tripXls(name, sheet, t) {
   t = t || JOB_T;
   return docFrame(name, 1440, 1024, async () => [await tabs(TRIP_SHEETS.map(s => [s, null]), sheet),
-    sheet === 0 ? await tblShort(tripVCols(), t.sel.map(i => tripVCells(i, t))) : await tblShort(USED_COLS, usedRows(tripParts(t.sel)))]);
+    sheet === 0 ? await tblShort(tripVCols(), t.sel.map(i => tripVCells(i, t))) : await tblShort(USED_COLS, usedRows(tripParts(t.sel), null, issuedOf(tripParts(t.sel))))]);
 }
 /* S12 ผลการทดสอบน้ำมันไฮดรอลิก — 4 พ.ย. 2569 เจ้าของงาน "ไม่ได้อยากเป็น popup อยากได้เป็นส่วนหนึ่งของ flow เลย เช่น ถ้าเลือก เก็บตัวอย่างน้ำมันไฮดรอลิก ก็จะ มีให้เลือกเก็บผล แต่เป็น optional"
    + "ตอนนี้อยากให้ทางเข้าคือทางเดียวคือดูรายละเอียดแล้วเพิ่มในส่วนของรายละเอียด" ⇒ ใส่ผลได้ในหน้าปิดงาน (ไม่บังคับ) หรือภายหลังที่ section ในหน้างานรายคันที่เสร็จสิ้น · เลิก popup และเมนู "ผลการทดสอบน้ำมันไฮดรอลิก"
@@ -2998,6 +3023,9 @@ const TRIP_OTHER = { name: 'ตรวจรถพ่วงฉีดน้ำ น
 const REVIEW_TABS = (n) => [['รออนุมัติ', n], ['อนุมัติแล้ว', null], ['ส่งกลับแก้ไข', null]];
 const TRIP_OK = Object.assign({}, TRIP_2, { st: 'approved' }), TRIP_RET = { name: 'ตรวจยานพาหนะ พิษณุโลก สุโขทัย ตาก', sel: [0, 1], locs: {}, d1: '24/11/2569', d2: '26/11/2569', st: 'returned' };
 const TRIP_PENDING = [TRIP_1, TRIP_V, TRIP_OTHER];
+/* 9 ธ.ค. 2569 เจ้าของงาน _"จะส่งเบิกจริงคือตอนที่อนุมัติแผนการเดินทาง"_ ⇒ หน้าต่างยืนยันอนุมัติแผนเดินทางต่อท้ายบรรทัดรองเดิม · toast ต่อท้ายถ้อยคำเดิมเป็นประโยคเดียว · ทั้งแผนดำเนินการเองและแผนจ้าง
+   อนุมัติแผนบำรุงรักษา (S2) คงเดิม แจ้งจำนวนให้ Smart Inventory ทราบ ยังไม่ตัดจากคลัง */
+const TRIP_SI_SUB = ' · ระบบจะส่งเบิกอะไหล่ไปยัง Smart Inventory', TRIP_APPROVED_TOAST = 'อนุมัติแผนเดินทางสำเร็จ ระบบส่งเบิกอะไหล่ไป Smart Inventory แล้ว';
 const tripReviewList = async (name, rows, tab, pending) => roleList(name, { title: 'อนุมัติแผนเดินทาง', search: 'ค้นหาชื่อแผนเดินทาง, ผู้สร้าง', cols: TRIP_REVIEW_COLS, rows: rows.map(tripReviewRow),
   tabs: REVIEW_TABS(pending != null ? pending : TRIP_PENDING.length), tab: tab || 0 });
 /* 20 พ.ย. 2569 เจ้าของงานให้ใช้แบบ Overhaul ถาวร (เว็บ 20d2e98): ปุ่ม "ส่งกลับแก้ไข" (Tertiary danger) + "อนุมัติ" (Primary) ที่หัวหน้า แทนส่วนผลการพิจารณาและปุ่ม "ยืนยันผลการพิจารณา"
@@ -3009,7 +3037,7 @@ async function tripReview(name, o) {
   const t = o.trip || TRIP_1;
   const { scr, page } = await shell(name, { title: 'ตรวจสอบแผนเดินทาง', back: true, crumbs: ['อนุมัติแผนเดินทาง', t.name], badge: TST[o.status || 'review'], actions: o.status === 'approved' ? null : [['Tertiary danger button', 'ส่งกลับแก้ไข'], ['Primary button', 'อนุมัติ']] });
   const nodes = [].concat([await vehicleInfo(tripKv(t), 'รายละเอียดแผนเดินทาง'), col('Section', [await sectionLabel('ยานพาหนะในแผนเดินทาง', { badge: t.sel.length }), await tblShort(TRIP_VIEW_COLS.concat([['', 60]]), tripCarRows(t).map(r => r.concat([VIEW_CELL])))], 16),   // 30 พ.ย. 2569 BACKLOG 108 (v2) ผู้อนุมัติดูอะไหล่รายคันได้ (carPartsSaved)
-    await tripPartsSec(t.sel, true)]);   // 6 พ.ย. 2569 อะไหล่ของแผนเดินทาง ให้ผู้อนุมัติเห็นชุดเดียวกับฟอร์ม (R82)
+    await tripPartsSec(t.sel, true, null, o.status === 'approved')]);   // 6 พ.ย. 2569 อะไหล่ของแผนเดินทาง ให้ผู้อนุมัติเห็นชุดเดียวกับฟอร์ม (R82) · 9 ธ.ค. 2569 อนุมัติแล้ว = มียอดเบิกจริง
   add(page, col('Content', nodes, 32), 'h');
   if (o.ret) await returnModal(scr, 'แจ้งเหตุผลให้ผู้สร้างแผนเดินทางแก้ไขแล้วส่งใหม่', o);
   return scr;
@@ -3070,7 +3098,7 @@ async function tripView(name, own, trip) {   // ดูอย่างเดี�
     : [['ช่วงวันเดินทาง', t.d1 + ' – ' + t.d2], ['พนักงานที่เดินทาง', TRIP.staff.join(', ')]], [['ผู้สร้าง', CREATOR], ['อนุมัติเมื่อ', '04/11/2569']]);   // ชุดเดียวกับ tripViewKv ของเว็บ
   const only = own ? 'own' : 'area', idx = tripCarIdx(t, only), rows = tripCarRows(t, only);
   add(page, col('Content', [await vehicleInfo(kv, 'รายละเอียดแผนเดินทาง'), col('Section', [await sectionLabel(own ? 'ยานพาหนะที่คุณดูแลในแผนเดินทาง' : 'ยานพาหนะในเขต ' + KRY_AREA + ' ในแผนเดินทาง', { badge: rows.length }), await tblShort(TRIP_VIEW_COLS, rows)], 16),
-    await tripPartsSec(idx, true)], 32), 'h');   // 6 พ.ย. 2569 อะไหล่ของแผนเดินทาง (R82) · รวมเฉพาะยานพาหนะที่บทบาทนั้นเห็น
+    await tripPartsSec(idx, true, null, true)], 32), 'h');   // 6 พ.ย. 2569 อะไหล่ของแผนเดินทาง (R82) · รวมเฉพาะยานพาหนะที่บทบาทนั้นเห็น
   return scr;
 }
 
@@ -3212,7 +3240,7 @@ const CARP_SEL_COLS = [['ทะเบียน', 260], ['ประเภทย�
 async function carPartsScreen(name, o) {
   o = o || {};
   const car = CAND[0], multi = o.cars && o.cars.length > 1 ? o.cars : null;
-  const { scr, page } = await shell(name, { title: multi ? 'จัดการอะไหล่ของยานพาหนะ ' + multi.length + ' คัน' : 'จัดการอะไหล่ของยานพาหนะ ' + car[0], back: true, crumbs: ['สร้างแผน', 'จัดการอะไหล่ของยานพาหนะ'] });
+  const { scr, page } = await shell(name, { title: multi ? 'จัดการอะไหล่ของยานพาหนะ ' + multi.length + ' คัน' : 'จัดการอะไหล่ของยานพาหนะ ' + car[0], back: true, crumbs: (o.from === 'quarter' ? [P[1], NOW_Q] : ['สร้างแผน']).concat(['จัดการอะไหล่ของยานพาหนะ']) });   // 9 ธ.ค. 2569 o.from 'quarter' = เปิดจากไอคอนจัดการอะไหล่ของหน้าไตรมาส (บันทึก/ย้อนกลับ กลับหน้าไตรมาสเดิม)
   const f = dropdown('ยานพาหนะ', car[0], { placeholder: o.from === 'all' ? 'เลือกยานพาหนะในแผน' : 'เลือกยานพาหนะในไตรมาสนี้', lead: 'search-24-300-round', state: o.carOpen ? 'Focused' : undefined });   // 13 พ.ย. 2569 ไฟล์ 34 ข้อ 3 (ก): เปิดจากแท็บทั้งหมด (o.from 'all') คันนั้นอาจยังไม่จัดไตรมาส ⇒ "เลือกยานพาหนะในแผน" รายการ = ทุกคันในแผน
   const top = [];
   if (multi) {
@@ -3555,7 +3583,7 @@ async function moveModal(scr, o) {
   const r = col('Radio', [], 12);
   QUARTERS.forEach((t, k) => add(r, inst('Radio text card', { State: k <= cur ? 'Disabled' : 'Default', Selected: k === sel ? 'True' : 'False' },
     { Text: t, Supporting: true, 'Supporting text': k < cur ? 'ไตรมาสก่อนหน้า' : k === cur ? 'ไตรมาสปัจจุบัน' : 'ยานพาหนะในไตรมาส ' + P_Q[k] + ' คัน' }), 'h'));
-  const parts = col('Section', [await section('อะไหล่ตามแผนที่ย้ายไปด้วย', { badge: WORK.length }), await tblShort(QPART_COLS, movePartRows())], 16);
+  const parts = col('Section', [await section('อะไหล่ตามแผนที่ย้ายไปด้วย', { badge: WORK.length }), await tblShort(fitCols(QPART_COLS), qpRows(movePartRows(), issuedOf(movePartRows())))], 16);   // 9 ธ.ค. 2569 popup 800 ⇒ คอลัมน์ยืดเท่ากัน · อะไหล่ของคันนี้ส่งเบิกแล้วกับแผนเดินทางที่อนุมัติของไตรมาสเดิม (JOB_T)
   await popupModal(scr, { title: 'ย้ายไปไตรมาสอื่น · ' + MOVE_CAR[0], sub: 'ยานพาหนะและอะไหล่ตามแผนของยานพาหนะคันนี้จะย้ายไปไตรมาสที่เลือก', w: 800, ok: 'ย้ายยานพาหนะ', okOff: sel < 0,
     body: [info, col('Section', [await section('เลือกไตรมาสที่จะย้ายไป'), r], 16), parts] });
 }
@@ -3850,12 +3878,15 @@ const SCENARIOS = [
     ['ยานพาหนะในแผนเดินทางแล้ว เลือกดูรายละเอียด — มีวันดำเนินการ อ่านอย่างเดียว', async () => { const s = await tripList('S6 ดูรายละเอียดยานพาหนะในแผนเดินทาง', { trips: [tripAs(TRIP_1, 'approved')] }); const i = TRIP_1.sel[0], w = workRange(i, TRIP_1); await viewModal(s, 'รายละเอียดยานพาหนะในแผนเดินทาง · ' + TRIP_CARS[i][0], [{ label: 'เบอร์ติดต่อ', value: tripPhone(i, TRIP_1.phones || {}) }, { label: 'ผู้ดูแลยานพาหนะ', value: tripCtrl(i, TRIP_1.phones || {}) }, { label: 'สถานที่บำรุงรักษา', value: tripLoc(i, TRIP_1.locs || {}) }, { label: 'วันดำเนินการ', value: w[0] + ' - ' + w[1] }]); return s; }],
     ['กดเพิ่มยานพาหนะ แล้วกดเรียงทะเบียน — น้อยไปมาก', async () => { const s = await tripList('S6 เรียงทะเบียนน้อยไปมาก', { trips: [] }); await tripCarModal(s, { cars: Q_EXTRA, pool: Q_EXTRA.map((_, i) => i), pagination: { shown: Q_EXTRA.length, total: Q_EXTRA_TOTAL }, title: 'เพิ่มยานพาหนะเข้า' + NOW_Q, okText: 'เพิ่มเข้า' + NOW_Q, sort: { col: 0, dir: 'Down' } }); return s; }],
     ['กดเรียงทะเบียนอีกครั้ง — มากไปน้อย', async () => { const s = await tripList('S6 เรียงทะเบียนมากไปน้อย', { trips: [] }); await tripCarModal(s, { cars: Q_EXTRA, pool: Q_EXTRA.map((_, i) => i), pagination: { shown: Q_EXTRA.length, total: Q_EXTRA_TOTAL }, title: 'เพิ่มยานพาหนะเข้า' + NOW_Q, okText: 'เพิ่มเข้า' + NOW_Q, sort: { col: 0, dir: 'Up' } }); return s; }],
-    ['กดเรียงยี่ห้อ/รุ่น — น้อยไปมาก', async () => { const s = await tripList('S6 เรียงยี่ห้อรุ่น', { trips: [] }); await tripCarModal(s, { cars: Q_EXTRA, pool: Q_EXTRA.map((_, i) => i), pagination: { shown: Q_EXTRA.length, total: Q_EXTRA_TOTAL }, title: 'เพิ่มยานพาหนะเข้า' + NOW_Q, okText: 'เพิ่มเข้า' + NOW_Q, sort: { col: 1, dir: 'Down' } }); return s; }]]],   // 26 พ.ย. 2569 ไฟล์ 34 · BACKLOG ข้อ 103 ฟอร์มแผนเดินทางถามก่อนเอายานพาหนะออก ต่อท้ายบล็อก รหัสเดิมไม่เลื่อน
+    ['กดเรียงยี่ห้อ/รุ่น — น้อยไปมาก', async () => { const s = await tripList('S6 เรียงยี่ห้อรุ่น', { trips: [] }); await tripCarModal(s, { cars: Q_EXTRA, pool: Q_EXTRA.map((_, i) => i), pagination: { shown: Q_EXTRA.length, total: Q_EXTRA_TOTAL }, title: 'เพิ่มยานพาหนะเข้า' + NOW_Q, okText: 'เพิ่มเข้า' + NOW_Q, sort: { col: 1, dir: 'Down' } }); return s; }],   // 26 พ.ย. 2569 ไฟล์ 34 · BACKLOG ข้อ 103 ฟอร์มแผนเดินทางถามก่อนเอายานพาหนะออก ต่อท้ายบล็อก รหัสเดิมไม่เลื่อน
+    // 9 ธ.ค. 2569 เจ้าของงาน "action จัดการอะไหล่ ในหน้าไตรมาส กดแล้วไปหน้าจัดการอะไหล่" — ต่อท้ายบล็อก รหัสจอเดิมไม่เลื่อน
+    ['กดไอคอนจัดการอะไหล่ที่แถวยานพาหนะของหน้าไตรมาส 1 — หน้าจัดการอะไหล่ของยานพาหนะคันนั้น', () => carPartsScreen('S6 จัดการอะไหล่จากหน้าไตรมาส', { from: 'quarter', oil: 1, oilSpec: carOil(CAND[0]), picked: [1, 2, 3, 4] })],
+    ['บันทึกอะไหล่ของยานพาหนะแล้ว — กลับหน้าไตรมาส 1', async () => { const s = await tripList('S6 บันทึกอะไหล่จากหน้าไตรมาส', { trips: [] }); notify(s, 'บันทึกอะไหล่ของยานพาหนะ ' + TRIP_CARS[0][0] + ' แล้ว'); return s; }]]],
   ['S7 · ผู้อนุมัติ ตรวจสอบและอนุมัติแผนเดินทาง', [
     ['รายการแผนเดินทางรออนุมัติ', () => tripReviewList('S7 รออนุมัติ', [TRIP_1, TRIP_V, TRIP_OTHER])],
     ['รายละเอียดแผนเดินทาง — ปุ่มส่งกลับแก้ไขและอนุมัติที่หัวหน้า', () => tripReview('S7 รายละเอียด', {})],   // 20 พ.ย. 2569 แบบ Overhaul ถาวร (ตาม S2)
-    ['อนุมัติ — ยืนยันอนุมัติแผนเดินทาง', async () => { const s = await tripReview('S7 ยืนยันอนุมัติ', {}); await confirm(s, { title: 'ยืนยันอนุมัติแผนเดินทาง', sub: TRIP_1.name + ' · ' + TRIP_1.sel.length + ' คัน · อนุมัติแล้วระบบแจ้งเตือน กรย. และผู้ดูแลยานพาหนะ', ok: 'อนุมัติ' }); return s; }],
-    ['อนุมัติแผนเดินทางสำเร็จ', async () => { const s = await tripReview('S7 อนุมัติแล้ว', { status: 'approved' }); notify(s, 'อนุมัติแผนเดินทางสำเร็จ'); return s; }],
+    ['อนุมัติ — ยืนยันอนุมัติแผนเดินทาง', async () => { const s = await tripReview('S7 ยืนยันอนุมัติ', {}); await confirm(s, { title: 'ยืนยันอนุมัติแผนเดินทาง', sub: TRIP_1.name + ' · ' + TRIP_1.sel.length + ' คัน · อนุมัติแล้วระบบแจ้งเตือน กรย. และผู้ดูแลยานพาหนะ' + TRIP_SI_SUB, ok: 'อนุมัติ' }); return s; }],   // 9 ธ.ค. 2569 + ส่งเบิกอะไหล่ (TRIP_SI_SUB)
+    ['อนุมัติแผนเดินทางสำเร็จ', async () => { const s = await tripReview('S7 อนุมัติแล้ว', { status: 'approved' }); notify(s, TRIP_APPROVED_TOAST); return s; }],
     ['กดส่งกลับแก้ไข — popup ใส่เหตุผลที่ส่งกลับ', () => tripReview('S7 ส่งกลับแก้ไข', { ret: true })],
     ['ส่งกลับแก้ไข — Validation กรณีไม่ได้ระบุเหตุผล', () => tripReview('S7 ส่งกลับไม่ครบ', { ret: true, errors: true })],
     ['ส่งกลับแก้ไข — ระบุเหตุผลแล้ว กดส่งกลับแก้ไข', () => tripReview('S7 ระบุเหตุผลส่งกลับ', { ret: true, reason: TRIP_RETURN })],   // ไม่มีหน้าต่างยืนยันซ้ำ
@@ -3865,7 +3896,7 @@ const SCENARIOS = [
     ['แท็บส่งกลับแก้ไข — แผนเดินทางที่ส่งกลับรอผู้สร้างแก้', () => tripReviewList('S7 แท็บส่งกลับแก้ไข', [Object.assign({}, TRIP_1, { st: 'returned' }), TRIP_RET], 2, 2)],
     // 20 พ.ย. 2569 ไฟล์ 34 ข้อ 16 (ก) แผนจ้างดำเนินการ — ต่อท้าย รหัสจอเดิมไม่เลื่อน
     ['รายละเอียดแผนเดินทางจ้างดำเนินการ — ผู้รับจ้าง เบอร์โทร เลขที่สัญญา และช่วงวันทำงาน แทนพนักงาน', () => tripReview('S7 รายละเอียด แผนจ้าง', { trip: TRIP_V })],
-    ['อนุมัติแผนเดินทางจ้างดำเนินการสำเร็จ', async () => { const s = await tripReview('S7 อนุมัติแผนจ้างแล้ว', { trip: TRIP_V, status: 'approved' }); notify(s, 'อนุมัติแผนเดินทางสำเร็จ'); return s; }],
+    ['อนุมัติแผนเดินทางจ้างดำเนินการสำเร็จ', async () => { const s = await tripReview('S7 อนุมัติแผนจ้างแล้ว', { trip: TRIP_V, status: 'approved' }); notify(s, TRIP_APPROVED_TOAST); return s; }],
     // 30 พ.ย. 2569 BACKLOG 108 (v2) ผู้อนุมัติดูอะไหล่รายคัน — ต่อท้าย
     ['กดไอคอนดูรายละเอียดที่แถวยานพาหนะ — อะไหล่ของยานพาหนะ ดูอย่างเดียว', () => carPartsSaved('S7 อะไหล่รายคัน', 'trip')]]],
   ['S8 · กรย. และผู้ดูแลยานพาหนะ ได้รับแจ้งเตือนแผนเดินทาง', [
