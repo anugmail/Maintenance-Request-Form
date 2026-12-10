@@ -422,22 +422,25 @@ async function planForm(name, o) {
   if (o.leave) await confirm(scr, { danger: true, title: 'ยืนยันการออกจากหน้านี้', sub: 'ข้อมูลที่กรอกไว้จะไม่ถูกบันทึก', cancel: 'อยู่ต่อ', ok: 'ออกจากหน้านี้' });
   return scr;
 }
-/* หน้าต่างเพิ่มยานพาหนะ (VehiclePicker ของเว็บ) — ติ๊กเลือก · ตัวกรอง 4 ช่อง · คันที่อยู่ในแผนอื่นเลือกไม่ได้ */
+/* หน้าต่างเพิ่มยานพาหนะ (VehiclePicker ของเว็บ) — ติ๊กเลือก · ตัวกรอง 4 ช่อง · คันที่อยู่ในแผนอื่นที่ยังไม่เสร็จสิ้นไม่แสดง (ตามระบบจริง ผู้ใช้ 10 ธ.ค. 2569 · เดิมแสดงแต่เลือกไม่ได้) */
 const PICK_COLS = [['ทะเบียน', 260], ['สังกัด', 160], ['ประเภทยานพาหนะ', 0], ['วาระ', 130], ['ครบกำหนดตรวจ', 170]];
-/* ตัวกรองที่ 5 มีแผนแล้ว/ยังไม่มีแผน (เว็บ 2178c85) · o.trip = เลือกเข้าแผนเดินทาง: แสดงเฉพาะคันที่ยังไม่อยู่ในแผนเดินทาง ไม่มีตัวกรองนี้ (ผู้ใช้ 1 ธ.ค. 2569) */
+/* ตัวกรอง "แผน ปจ.2" (มีแผนแล้ว/ยังไม่มีแผน · เว็บ 2178c85) เอาออก 10 ธ.ค. 2569 · ช่องค้นหาเลือกเข้าแผน = ทะเบียน ยี่ห้อ/รุ่น หน่วยงาน (ตามระบบจริง)
+   o.trip = เลือกเข้าแผนเดินทาง: แสดงเฉพาะคันที่ยังไม่อยู่ในแผนเดินทาง · ช่องค้นหาคงเดิม (ผู้ใช้ 1 ธ.ค. 2569) */
+const PICK_SEARCH = 'ค้นหาทะเบียน, ยี่ห้อ/รุ่น, หน่วยงาน', PICK_SEARCH_TRIP = 'ค้นหาทะเบียน, รหัส, สังกัด';
 async function vehiclePicker(scr, o) {
-  const pool = o.pool || ['v01', 'v03', 'v04', 'v05', 'v17', 'v09', 'v22', 'v24'], ticked = o.ticked || [], taken = o.taken || o.trip && {} || { v17: 'MRZ7000010', v09: 'MRZ7000008', v24: 'MRZ7000012' };
-  const rows = pool.map(id => { const v = V[id]; return [{ check: !taken[id] && ticked.indexOf(id) >= 0, text: v[0], sub: taken[id] ? 'อยู่ในแผน ' + taken[id] + ' ที่ยังไม่ปิด เลือกไม่ได้' : v[1], disabled: !!taken[id] },
+  const pool = o.pool || ['v01', 'v03', 'v04', 'v05'], ticked = o.ticked || [];
+  const rows = pool.map(id => { const v = V[id]; return [{ check: ticked.indexOf(id) >= 0, text: v[0], sub: v[1] },
     v[3], v[2], v[7] + ' เดือน', { text: v[6], sub: id === 'v01' ? 'เกินกำหนด 21 วัน' : 'ครบกำหนดในระยะสัญญา' }]; });
-  if (!pool.length) return popupModal(scr, { title: 'เพิ่มยานพาหนะเข้าแผนเดินทาง', sub: o.sub, w: 1140, body: [await dataEmpty('ไม่มียานพาหนะที่เพิ่มเข้าแผนเดินทางได้', 'ยานพาหนะที่กำหนดค่าจ้างแล้วอยู่ในแผนเดินทางครบทุกคัน')], ok: 'เพิ่ม 0 คันเข้าแผนเดินทาง', okOff: true });
-  const body = [await tableHeader({ placeholder: 'ค้นหาทะเบียน, รหัส, สังกัด', chips: o.chips, filterCount: o.chips ? o.chips.length : 0 })];
+  const title = o.title || (o.trip ? 'เพิ่มยานพาหนะเข้าแผนเดินทาง' : 'เพิ่มยานพาหนะเข้าแผน'), sub = o.sub || 'แสดงเฉพาะยานพาหนะประเภท 09 ที่ต้องตรวจ ปจ.2';
+  if (!pool.length) return popupModal(scr, { title, sub, w: 1140, body: [o.trip ? await dataEmpty('ไม่มียานพาหนะที่เพิ่มเข้าแผนเดินทางได้', 'ยานพาหนะที่กำหนดค่าจ้างแล้วอยู่ในแผนเดินทางครบทุกคัน')
+    : await dataEmpty('ไม่มียานพาหนะที่เพิ่มได้', 'ยานพาหนะที่ต้องตรวจ ปจ.2 อยู่ในแผนนี้หรือแผนอื่นที่ยังไม่เสร็จสิ้นทุกคันแล้ว')], ok: 'เพิ่ม 0 คันเข้าแผน' + (o.trip ? 'เดินทาง' : ''), okOff: true });
+  const body = [await tableHeader({ placeholder: o.trip ? PICK_SEARCH_TRIP : PICK_SEARCH, chips: o.chips, filterCount: o.chips ? o.chips.length : 0 })];
   if (o.filter && !MOB) body.push(col('Filter panel', [row('Row', [multiDropdown('สังกัด', [], { placeholder: 'ทั้งหมด', optional: true }), multiDropdown('ครบกำหนดตรวจ', o.filter, { placeholder: 'ทั้งหมด', optional: true })]),
     row('Row', [multiDropdown('วาระ', [], { placeholder: 'ทั้งหมด', optional: true }), multiDropdown('ประเภทยานพาหนะ', [], { placeholder: 'ทั้งหมด', optional: true })]),
-    o.trip ? null : row('Row', [multiDropdown('แผน ปจ.2', o.planFilter || [], { placeholder: 'ทั้งหมด', optional: true })]),
     btnRow([['Tertiary button', 'ล้างตัวกรอง'], ['Secondary button', 'ยกเลิก'], ['Primary button', 'ตกลง']])], 20));
-  const t = await tblShort(PICK_COLS, rows, { pagination: { shown: rows.length, total: o.total || 62 } }); headCheck(t, rows); body.push(t);
-  const n = ticked.filter(i => !taken[i]).length;
-  await popupModal(scr, { title: o.title || (o.trip ? 'เพิ่มยานพาหนะเข้าแผนเดินทาง' : 'เพิ่มยานพาหนะเข้าแผน'), sub: o.sub || 'แสดงเฉพาะยานพาหนะประเภท 09 ที่ต้องตรวจ ปจ.2 · ' + Object.keys(taken).length + ' คันอยู่ในแผนอื่นที่ยังไม่ปิด เลือกไม่ได้', w: 1140, body, ok: 'เพิ่ม ' + n + ' คันเข้าแผน' + (o.trip ? 'เดินทาง' : ''), okOff: !n });
+  const t = await tblShort(PICK_COLS, rows, { pagination: { shown: rows.length, total: o.total || 50 } }); headCheck(t, rows); body.push(t);
+  const n = ticked.length;
+  await popupModal(scr, { title, sub, w: 1140, body, ok: 'เพิ่ม ' + n + ' คันเข้าแผน' + (o.trip ? 'เดินทาง' : ''), okOff: !n });
 }
 
 /* ============================================================================
@@ -560,7 +563,7 @@ async function planDetail(name, o) {
   add(page, col('Content', parts, 32), 'h');
   if (o.cancel) await formModal(scr, { title: 'ยกเลิกแผน ' + p.mr, sub: 'ยกเลิกได้เฉพาะแผนที่ยังไม่มีผลตรวจ · แผนเดินทางของแผนนี้จะถูกลบ และยานพาหนะกลับไปเลือกเข้าแผนอื่นได้', fields: [{ label: 'เหตุผลที่ยกเลิก', value: o.cancel === 2 ? 'ผู้รับจ้างยกเลิกสัญญา' : '', area: 1, placeholder: 'ระบุเหตุผล' }], ok: 'ยกเลิกแผน', danger: true });
   if (o.del) await confirm(scr, { danger: true, title: 'ยืนยันการลบแผนตรวจ ปจ.2', sub: 'แผนและรายการยานพาหนะในแผนจะถูกลบ ไม่สามารถกู้คืนได้', ok: 'ลบแผน' });
-  if (o.picker) await vehiclePicker(scr, Object.assign({ sub: 'แสดงเฉพาะยานพาหนะประเภท 09 ที่ต้องตรวจ ปจ.2 · ระยะเวลาตามสัญญา ' + contractTxt(p) + ' · 3 คันอยู่ในแผนอื่นที่ยังไม่ปิด เลือกไม่ได้', pool: ['v01', 'v03', 'v04', 'v05', 'v09', 'v24', 'v22'], taken: { v09: 'MRZ7000008', v24: 'MRZ7000012', v22: 'MRZ7000011' } }, o.picker));
+  if (o.picker) await vehiclePicker(scr, Object.assign({ sub: 'แสดงเฉพาะยานพาหนะประเภท 09 ที่ต้องตรวจ ปจ.2 · ระยะเวลาตามสัญญา ' + contractTxt(p), pool: ['v01', 'v03', 'v04', 'v05'] }, o.picker));
   if (o.addAsk) await confirm(scr, { title: 'ส่งขอเพิ่มยานพาหนะ ' + o.addAsk.length + ' คัน ให้หัวหน้า กบค. อนุมัติ', sub: 'แผนทำงานต่อได้ระหว่างรอ · คันที่ขอเพิ่มใส่แผนเดินทางได้และผู้รับจ้างเห็นหลังอนุมัติ · กำหนดค่าจ้างรายคันได้ที่ไอคอนท้ายแถว', ok: 'ส่งอนุมัติ' });
   /* แก้ไขผู้รับจ้างหลังอนุมัติ (TermsModal ของเว็บ): ผู้รับจ้าง + เบอร์ + สัญญา 3 ช่อง + วันสิ้นสุดระบบคำนวณ · ไม่บังคับทุกช่อง */
   if (o.terms) { const tm = o.terms, ven = tm.ven != null ? tm.ven : p.ven, days = tm.days || (p.days ? String(p.days) : ''), c1 = tm.c1 || p.c1 || '';
@@ -1034,7 +1037,7 @@ const SCENARIOS = [
     ['ปฏิทินวันเริ่มต้นสัญญา', () => planForm('S2 วันเริ่มต้นสัญญา', { values: { name: FILLED.name, ven: 0, contract: FILLED.contract }, dateOpen: true })],
     ['หน้าต่างเพิ่มยานพาหนะ', () => planForm('S2 เพิ่มยานพาหนะ', { values: Object.assign({}, FILLED, { cars: [] }), picker: { ticked: ['v01', 'v03', 'v04', 'v05'] } })],
     ['ตัวกรองในหน้าต่างเพิ่มยานพาหนะ', () => planForm('S2 ตัวกรองยานพาหนะ', { values: Object.assign({}, FILLED, { cars: [] }), picker: { ticked: [], filter: ['ครบกำหนดในระยะสัญญา', 'เกินกำหนด'] } })],
-    ['ตัวกรองมีแผนแล้ว / ยังไม่มีแผน', () => planForm('S2 ตัวกรองมีแผน', { values: Object.assign({}, FILLED, { cars: [] }), picker: { ticked: [], filter: [], planFilter: ['มีแผนแล้ว'], pool: ['v17', 'v09', 'v24'], total: 3 } })],
+    ['ไม่มียานพาหนะที่เพิ่มได้', () => planForm('S2 ไม่มีคันให้เพิ่ม', { values: Object.assign({}, FILLED, { cars: [] }), picker: { ticked: [], pool: [], total: 0 } })],
     ['ยานพาหนะที่หาวาระไม่เจอ', () => planForm('S2 ยังไม่ระบุวาระ', { values: Object.assign({}, FILLED, { cars: FILLED.cars.concat(['v22']) }), unknown: 'v22' })],
     ['ระบุวาระเอง', () => planForm('S2 ระบุวาระ', { values: Object.assign({}, FILLED, { cars: FILLED.cars.concat(['v22']) }), unknown: 'v22', cyclePick: true })],
     ['เอายานพาหนะออก', () => planForm('S2 เอาออก', { values: FILLED, drop: 'v05' })],
