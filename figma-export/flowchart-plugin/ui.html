@@ -1,0 +1,30 @@
+<style>
+body { font: 13px/1.5 system-ui, sans-serif; margin: 12px; color: #101828; }
+h3 { margin: 0 0 8px; font-size: 15px; }
+#works label { display: block; margin: 4px 0; }
+#works small { color: #667085; }
+button { display: block; width: 100%; margin: 6px 0; padding: 8px; border: 0; border-radius: 6px; background: #0e7490; color: #fff; font: inherit; cursor: pointer; }
+button.sub { background: #fff; color: #0e7490; border: 1px solid #0e7490; }
+#log { white-space: pre-wrap; background: #f2f4f7; padding: 8px; border-radius: 6px; height: 130px; overflow: auto; font-size: 12px; }
+p.note { color: #475467; font-size: 12px; margin: 6px 0; }
+</style>
+<h3>Flowchart งานบำรุงรักษา · Safety</h3>
+<div id="works"></div>
+<p class="note">flowchart กิจกรรม = กรอบละ scenario อ่านบนลงล่าง · flowchart ยาวทั้งเส้น = ทุก scenario ต่อกันซ้ายไปขวาตามลำดับงาน · วางบนหน้าของแต่ละงาน กดซ้ำจะแทนชุดเดิม</p>
+<button id="activity">สร้าง flowchart กิจกรรม</button>
+<button id="journey">สร้าง flowchart ยาวทั้งเส้น</button>
+<button id="all" class="sub">สร้างทั้งสองแบบ</button>
+<button id="copy" class="sub">คัดลอก log</button>
+<div id="log"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const picked = () => [...document.querySelectorAll('#works input:checked')].map(i => i.value);
+const send = (type) => { $('log').textContent = ''; parent.postMessage({ pluginMessage: { type, works: picked() } }, '*'); };
+['activity', 'journey', 'all'].forEach(t => { $(t).onclick = () => send(t); });
+$('copy').onclick = () => { const r = document.createRange(); r.selectNodeContents($('log')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); };
+onmessage = (e) => {
+  const m = e.data.pluginMessage; if (!m) return;
+  if (m.type === 'works') $('works').innerHTML = m.items.map(w => '<label><input type="checkbox" value="' + w.key + '" checked> ' + w.name + ' <small>' + w.activity + ' scenario · ทั้งเส้น ' + w.journey + ' scenario · หน้า "' + w.page + '"</small></label>').join('');
+  if (m.type === 'log') { $('log').textContent += m.text + '\n'; $('log').scrollTop = 1e9; }
+};
+</script>
