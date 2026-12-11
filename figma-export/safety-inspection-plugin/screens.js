@@ -419,7 +419,7 @@ async function planForm(name, o) {
   if (o.cyclePick) await popupModal(scr, { title: 'ระบุวาระการตรวจ · ' + V[o.unknown][0], sub: 'ไม่พบเกณฑ์วาระของยานพาหนะคันนี้ในตารางวาระ · หน่วยงานเลือกวาระเอง', w: 640, ok: 'บันทึก', body: [radioCards(['3 เดือน', '6 เดือน', '12 เดือน'], 2)] });
   if (o.costFor) await formModal(scr, { title: 'กำหนดค่าจ้างตรวจ · ' + ticked.length + ' คัน', sub: 'ใส่ค่าเดียวกันให้ทุกคันที่ติ๊ก', fields: [{ label: 'ค่าจ้างตรวจ (บาท)', value: '9,000.00' }], ok: 'บันทึก' });
   if (o.drop) await confirm(scr, { danger: true, title: 'เอายานพาหนะออกจากแผน', sub: V[o.drop][0] + ' จะถูกเอาออกจากแผนนี้ เพิ่มกลับได้ภายหลัง', ok: 'เอาออก' });
-  if (o.leave) await confirm(scr, { danger: true, title: 'ยืนยันการออกจากหน้านี้', sub: 'ข้อมูลที่กรอกไว้จะไม่ถูกบันทึก', cancel: 'อยู่ต่อ', ok: 'ออกจากหน้านี้' });
+  if (o.leave) await confirm(scr, { title: 'ยืนยันการออกจากหน้านี้', sub: 'ข้อมูลที่กรอกไว้จะไม่ถูกบันทึก', cancel: 'ยกเลิก', ok: 'ยืนยัน' });
   return scr;
 }
 /* หน้าต่างเพิ่มยานพาหนะ (VehiclePicker ของเว็บ) — ติ๊กเลือก · ตัวกรอง 4 ช่อง · คันที่อยู่ในแผนอื่นที่ยังไม่เสร็จสิ้นไม่แสดง (ตามระบบจริง ผู้ใช้ 10 ธ.ค. 2569 · เดิมแสดงแต่เลือกไม่ได้) */
@@ -618,7 +618,7 @@ async function tripForm(name, o) {
   if (o.picker) await vehiclePicker(scr, Object.assign({ trip: true, sub: 'แสดงยานพาหนะในแผนนี้ที่ยังไม่อยู่ในแผนเดินทาง', pool: ['v17', 'v18', 'v19', 'v20'], total: 4 }, o.picker));
   if (o.carEdit) await formModal(scr, { title: 'แก้ไขยานพาหนะในแผนเดินทาง · ' + V[o.carEdit][0], sub: 'ค่าเริ่มต้น: สำนักงาน ' + V[o.carEdit][3] + ' · ' + ADMIN[V[o.carEdit][3]][0],
     fields: [{ pair: [{ label: 'เบอร์ติดต่อ', value: ADMIN[V[o.carEdit][3]][1] }, { label: 'ผู้ดูแลยานพาหนะ', value: ADMIN[V[o.carEdit][3]][0] }] }, { label: 'สถานที่ตรวจ', value: 'สำนักงาน ' + V[o.carEdit][3] }, { label: 'วันดำเนินการ', value: v.d1 + ' – ' + v.d2 }], ok: 'บันทึก' });
-  if (o.leave) await confirm(scr, { danger: true, title: 'ยืนยันการออกจากหน้านี้', sub: 'ข้อมูลที่กรอกไว้จะไม่ถูกบันทึก', cancel: 'อยู่ต่อ', ok: 'ออกจากหน้านี้' });
+  if (o.leave) await confirm(scr, { title: 'ยืนยันการออกจากหน้านี้', sub: 'ข้อมูลที่กรอกไว้จะไม่ถูกบันทึก', cancel: 'ยกเลิก', ok: 'ยืนยัน' });
   if (o.del) await confirm(scr, { danger: true, title: 'ยืนยันการลบแผนเดินทาง', sub: 'ยานพาหนะในแผนเดินทางนี้จะกลับไปเป็นคันที่ยังไม่มีแผนเดินทาง', ok: 'ลบแผนเดินทาง' });
   if (o.drop) await confirm(scr, { danger: true, title: 'เอายานพาหนะออกจากแผนเดินทาง', sub: V[o.drop][0] + ' จะกลับไปเป็นคันที่ยังไม่มีแผนเดินทาง เพิ่มกลับได้ภายหลัง', ok: 'เอาออก' });
   /* ผู้รับจ้างแก้แผนเดินทางที่ดำเนินการอยู่ = ถามก่อน (ต้องตรวจและอนุมัติใหม่ · เว็บ 4656754) */
