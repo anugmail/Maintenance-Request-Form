@@ -1843,7 +1843,7 @@ const INCLUDE = {};
      · ข้อมูลจำลอง = src/lib/mock/data.ts รุ่น 22 (แผน MRZ7000010 … · แผนเดินทาง MRZ7000010-1 · MRZ7000010-2 ผู้รับจ้างเสนอ)
      · flow: สร้างแผน (ชื่อแผน + ผู้รับจ้างและสัญญา section เดียว · ไม่มีรอบตรวจ) → หัวหน้า กบค. อนุมัติ (ผู้รับจ้างเห็นแผน) → แผนเดินทาง 2 เส้น
        (กบค. สร้างเอง · ผู้รับจ้างเสนอ → กบค. ตรวจ/กรอกค่าจ้าง → ส่งหัวหน้า) → ผู้รับจ้างบันทึกผลรายคัน → กบค. อนุมัติรายคัน → เสร็จสิ้นเอง
-     · เมนูอยู่ในกลุ่ม "งานซ่อมและบำรุงรักษา" · หน้ารายการแผน = บำรุงรักษาตามวาระ แท็บ Safety Inspection
+     · เมนูอยู่ในกลุ่ม "งานซ่อมและบำรุงรักษา" · หน้ารายการแผน = บำรุงรักษาตามวาระ แท็บ ตรวจ ปจ.2 (14 ธ.ค. 2569 MTD-1090 · เดิม Safety Inspection)
    โครงปลั๊กอินตามแบบประเมินผู้รับจ้าง (contractor-eval-plugin) · ตัวช่วยที่ยกมาจากปลั๊กอินบำรุงรักษา (maintainance-plugin/screens.js) ระบุไว้ที่ฟังก์ชัน
    อัปเดต 27 พ.ย. 2569 ให้ตรงเว็บล่าสุด (6b08a2d): ผลตรวจรายเครื่องจักรกลแสดงเป็นคันเดียวมีเครื่องข้างใน (ป้ายต่อเครื่อง · popup แท็บต่อเครื่อง · ติ๊กเป็นคัน)
      · ทะเบียน ปจ.2 แถวละคัน + ที่มา/เลขที่อ้างอิงของผลนอกแผน · การตรวจ ปจ.2 ในหน้าข้อมูลยานพาหนะการ์ดละเครื่อง + ดูประวัติ · ย้ายเครื่องเมื่อรหัสซ้ำ
@@ -2122,6 +2122,8 @@ const baht = (n) => n ? n.toLocaleString('en-US', { minimumFractionDigits: 2, ma
 const tripBudget = (t) => t.cars.reduce((a, c) => a + (t.costs[c] || 0), 0);
 const vend = (p) => VENDORS[p.ven] || ['ยังไม่ระบุ', '-'];   /* ผู้รับจ้างและสัญญาไม่บังคับตอนสร้างแผน (เว็บ 30 พ.ย. 2569) */
 const contractTxt = (p) => p.c1 ? p.c1 + ' – ' + p.c2 : '-';
+/* จำนวนวันคงเหลือตามสัญญา = วันสิ้นสุดสัญญา − วันนี้ของต้นแบบ (19/11/2569) · หมดสัญญา = 0 · ยังไม่มีสัญญา = '-' (14 ธ.ค. 2569 · MTD-1091) */
+const daysLeft = (p) => { if (!p.c2) return '-'; const t = (x) => { const [d, m, y] = x.split('/').map(Number); return Date.UTC(y - 543, m - 1, d); }; return Math.max(0, Math.round((t(p.c2) - t('19/11/2569')) / 86400000)) + ' วัน'; };
 /* ข้อมูลที่ยังขาด ต้องมีครบก่อนสร้างแผนเดินทาง (missingTerms ของเว็บ)  */
 const missingTerms = (p) => [p.ven == null ? 'ผู้รับจ้าง' : '', p.c1 ? '' : 'ระยะเวลาตามสัญญา'].filter(Boolean);
 /* แก้ไขแผน / แก้ไขผู้รับจ้างได้จนมีแผนเดินทาง (เว็บ 30 พ.ย. 2569) */
@@ -2196,15 +2198,15 @@ const actCell = (n) => MOB ? { icons: MENU.slice(0, n).map(m => m[1]) } : { menu
 const viewCell = () => ({ icons: ['quick_reference_all-24-300-round'] });
 
 /* ============================================================================
-   S1 รายการแผน — บำรุงรักษาตามวาระ แท็บ Safety Inspection (กบค.)
+   S1 รายการแผน — บำรุงรักษาตามวาระ แท็บ ตรวจ ปจ.2 (กบค.)
    ============================================================================ */
-const LIST_COLS = [['เลขที่ MR', 140, 'Lead text'], ['ชื่อแผน', 0], ['หน่วยงานที่สร้างแผน', 190], ['ระยะเวลาตามสัญญา', 190], ['ยานพาหนะ', 110], ['เอกสาร ปจ.2', 150], ['สถานะ', 140], ['', 72]];
+const LIST_COLS = [['เลขที่ MR', 140, 'Lead text'], ['ชื่อแผน', 0], ['หน่วยงานที่สร้างแผน', 190], ['จำนวนวันคงเหลือตามสัญญา', 210, undefined, 'Swap'], ['ยานพาหนะ', 110], ['เอกสาร ปจ.2', 150], ['สถานะ', 140], ['', 72]];
 const planMenuN = (p) => p.dept !== 'กบค.' ? 1 : (p.st === 'review' || p.st === 'returned') ? 3 : 1;
-const listRow = (p) => [p.mr, p.name, { text: p.dept, sub: p.by }, contractTxt(p), p.cars.length + ' คัน', { text: p.docs[0], sub: p.docs[1] }, { pill: PLAN_ST[p.st] }, actCell(planMenuN(p))];
+const listRow = (p) => [p.mr, p.name, { text: p.dept, sub: p.by }, p.c1 ? { text: daysLeft(p), sub: contractTxt(p) } : '-', p.cars.length + ' คัน', { text: p.docs[0], sub: p.docs[1] }, { pill: PLAN_ST[p.st] }, actCell(planMenuN(p))];
 async function planList(name, o) {
   o = o || {};
   const { scr, page } = await shell(name, { title: 'บำรุงรักษาตามวาระ', crumbs: ['บำรุงรักษาตามวาระ'] });
-  add(page, await tabs([['บำรุงรักษาตามวาระ', null], ['Safety Inspection', null]], 1), 'h');
+  add(page, await tabs([['บำรุงรักษาตามวาระ', null], ['ตรวจ ปจ.2', null]], 1), 'h');
   const sec = col('Section', [], 24); add(page, sec, 'h');
   if (o.empty) { add(sec, await dataEmpty('ยังไม่มีแผนตรวจ ปจ.2', 'เมื่อสร้างแผนตรวจ ปจ.2 รายการแผนจะแสดงที่นี่', 'สร้างแผนตรวจ ปจ.2'), 'h'); return scr; }
   add(sec, await tabs([['แผนตรวจ ปจ.2', null], ['เสร็จสิ้นและยกเลิก', null]], o.tab || 0), 'h');
@@ -2214,7 +2216,7 @@ async function planList(name, o) {
   else add(sec, await tblShort(LIST_COLS, list.map(listRow), { pagination: list.length }), 'h');
   if (o.menu) rowMenu(scr, MENU.slice(0, o.menu));
   if (o.filter) await filterPanel(scr, [multiDropdown('สถานะ', o.filter.st || [], { placeholder: 'ทั้งหมด', optional: true }), multiDropdown('หน่วยงานที่สร้างแผน', o.filter.dept || [], { placeholder: 'ทั้งหมด', optional: true }),
-    multiDropdown('ปีงบประมาณ', o.filter.fy || [], { placeholder: 'ทั้งหมด', optional: true }), field('ระยะเวลาตามสัญญา', o.filter.range || '', { placeholder: 'ทั้งหมด', optional: true, lead: 'calendar_month-24-300-round' })]);
+    multiDropdown('ปีงบประมาณ', o.filter.fy || [], { placeholder: 'ทั้งหมด', optional: true })]);  /* 14 ธ.ค. 2569 เอาตัวกรองระยะเวลาตามสัญญาออก (MTD-1093) */
   return scr;
 }
 
@@ -2886,7 +2888,7 @@ const NOTI_KRY_APPT = [['Brand', 'นัดตรวจ ปจ.2 ทะเบี
 const NOTI_KRY = [['Brand', 'เปลี่ยนนัดตรวจ ปจ.2 แผนเดินทาง ' + T1.name + ' ยานพาหนะในเขต 1 คัน ช่วงวันที่ดำเนินการใหม่ 15/11/2569 – 25/12/2569', '10 นาทีที่แล้ว'],
   ['Brand', 'ยกเลิกนัดตรวจ ปจ.2 แผนเดินทาง ' + T1.name + ' ยานพาหนะในเขต 1 คัน', '1 ชั่วโมงที่แล้ว']];
 const SCENARIOS = [
-  ['S1 · กบค. ดูรายการแผนตรวจ ปจ.2 (บำรุงรักษาตามวาระ แท็บ Safety Inspection)', [
+  ['S1 · กบค. ดูรายการแผนตรวจ ปจ.2 (บำรุงรักษาตามวาระ แท็บ ตรวจ ปจ.2 · คอลัมน์จำนวนวันคงเหลือ · เรียงได้ · ตัวกรอง 3 ช่อง)', [
     ['รายการแผน', () => planList('S1 รายการแผน')],
     ['เมนู … ของแผนรออนุมัติ', () => planList('S1 เมนูแผน', { menu: 3, rows: [PLANS[1]].concat(PLANS.filter(p => p !== PLANS[1])) })],
     ['แผงตัวกรอง', () => planList('S1 ตัวกรอง', { filter: { st: ['อนุมัติแล้ว'], dept: ['กบค.'], fy: [], range: '' } })],
