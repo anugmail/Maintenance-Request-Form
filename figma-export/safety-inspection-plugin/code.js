@@ -1,4 +1,4 @@
-/* ⚠ ไฟล์นี้ประกอบอัตโนมัติจาก plugin-lib/core.js + safety-inspection-plugin/screens.js ด้วย build-plugin.js — แก้ที่ต้นทางแล้วรัน  node figma-export/build-plugin.js safety-inspection-plugin  (2026-12-11) */
+/* ⚠ ไฟล์นี้ประกอบอัตโนมัติจาก plugin-lib/core.js + safety-inspection-plugin/screens.js ด้วย build-plugin.js — แก้ที่ต้นทางแล้วรัน  node figma-export/build-plugin.js safety-inspection-plugin  (2026-12-14) */
 
 /* ============================================================================
    plugin-lib/core.js — โค้ดส่วนกลางของปลั๊กอินสร้างจอจาก component จริง (แยกจาก overhaul2-plugin 20 ต.ค. 2569)
@@ -2087,26 +2087,26 @@ const RESULTS = ['ผ่าน', 'ไม่ผ่าน', 'ระงับ', '�
 /* แผน (ช่วงของแผน = ระยะเวลาตามสัญญา · 26 พ.ย. 2569 ไม่มีรอบตรวจ) */
 const PLANS = [
   { mr: 'MRA7000013', costs: { v02: 9000, v42: 8500, v50: 9500, v58: 9000 }, name: 'ตรวจ ปจ.2 กฟน.1 เชียงใหม่ รอบ ธ.ค. 2569', dept: 'กรย. กฟน.1', by: 'นายพีระพงษ์ ใจมั่น', budget: '40,000.00', ven: 1, contract: 'PO-2570-0131', c1: '16/11/2569', c2: '31/12/2569', days: 45, cars: ['v02', 'v42', 'v50', 'v58'], st: 'approved', docs: ['อนุมัติ 1/4', 'รออนุมัติ 1 คัน'] },
-  { mr: 'MRZ7000012', name: 'ตรวจ ปจ.2 กระเช้าฮอทไลน์ ก.พ. 2570', dept: 'กบค.', by: ME, budget: '10,000.00', ven: 2, contract: '', c1: '15/01/2570', c2: '01/03/2570', days: 45, cars: ['v24'], st: 'review', docs: ['อนุมัติ 0/1'], sent: '18/11/2569' },
-  { mr: 'MRZ7000011', name: 'ตรวจ ปจ.2 ภาคตะวันออก รอบ ม.ค. – มี.ค. 2570', dept: 'กบค.', by: 'นายธนวัฒน์ มีสุข', budget: '20,000.00', ven: 1, contract: '', c1: '01/01/2570', c2: '02/03/2570', days: 60, cars: ['v21', 'v22'], st: 'approved', docs: ['อนุมัติ 0/2'] },
-  { mr: 'MRZ7000010', name: 'ตรวจ ปจ.2 รอบ ธ.ค. 2569 – ก.พ. 2570', dept: 'กบค.', by: ME, budget: '45,000.00', ven: 0, contract: 'PO-2570-0112', c1: '01/11/2569', c2: '30/01/2570', days: 90, cars: ['v17', 'v18', 'v19', 'v20', 'v23'], st: 'approved', docs: ['อนุมัติ 2/5', 'รออนุมัติ 1 คัน'], approvedAt: '10/11/2569' },
-  { mr: 'MRZ7000009', costs: { v16: 12000 }, name: 'ตรวจ ปจ.2 หลัง Overhaul รอบ ม.ค. 2570', dept: 'กบค.', by: ME, budget: '15,000.00', ven: 0, contract: 'PO-2570-0098', c1: '01/11/2569', c2: '01/12/2569', days: 30, cars: ['v16'], st: 'approved', docs: ['อนุมัติ 0/1', 'รออนุมัติ 1 คัน'] },
-  { mr: 'MRZ7000008', name: 'ตรวจ ปจ.2 เครน ภาคใต้ มี.ค. 2570', dept: 'กบค.', by: 'นายธนวัฒน์ มีสุข', budget: '12,000.00', ven: 0, contract: 'PO-2570-0140', c1: '20/02/2570', c2: '01/04/2570', days: 40, cars: ['v09'], st: 'review', docs: ['อนุมัติ 0/1'], sent: '19/11/2569' },
+  { mr: 'MRZ7000012', apr: HEAD1, name: 'ตรวจ ปจ.2 กระเช้าฮอทไลน์ ก.พ. 2570', dept: 'กบค.', by: ME, budget: '10,000.00', ven: 2, contract: '', c1: '15/01/2570', c2: '01/03/2570', days: 45, cars: ['v24'], st: 'review', docs: ['อนุมัติ 0/1'], sent: '18/11/2569' },
+  { mr: 'MRZ7000011', apr: HEAD1, name: 'ตรวจ ปจ.2 ภาคตะวันออก รอบ ม.ค. – มี.ค. 2570', dept: 'กบค.', by: 'นายธนวัฒน์ มีสุข', budget: '20,000.00', ven: 1, contract: '', c1: '01/01/2570', c2: '02/03/2570', days: 60, cars: ['v21', 'v22'], st: 'approved', docs: ['อนุมัติ 0/2'] },
+  { mr: 'MRZ7000010', apr: HEAD1, name: 'ตรวจ ปจ.2 รอบ ธ.ค. 2569 – ก.พ. 2570', dept: 'กบค.', by: ME, budget: '45,000.00', ven: 0, contract: 'PO-2570-0112', c1: '01/11/2569', c2: '30/01/2570', days: 90, cars: ['v17', 'v18', 'v19', 'v20', 'v23'], st: 'approved', docs: ['อนุมัติ 2/5', 'รออนุมัติ 1 คัน'], approvedAt: '10/11/2569' },
+  { mr: 'MRZ7000009', apr: HEAD1, costs: { v16: 12000 }, name: 'ตรวจ ปจ.2 หลัง Overhaul รอบ ม.ค. 2570', dept: 'กบค.', by: ME, budget: '15,000.00', ven: 0, contract: 'PO-2570-0098', c1: '01/11/2569', c2: '01/12/2569', days: 30, cars: ['v16'], st: 'approved', docs: ['อนุมัติ 0/1', 'รออนุมัติ 1 คัน'] },
+  { mr: 'MRZ7000008', apr: HEAD1, name: 'ตรวจ ปจ.2 เครน ภาคใต้ มี.ค. 2570', dept: 'กบค.', by: 'นายธนวัฒน์ มีสุข', budget: '12,000.00', ven: 0, contract: 'PO-2570-0140', c1: '20/02/2570', c2: '01/04/2570', days: 40, cars: ['v09'], st: 'review', docs: ['อนุมัติ 0/1'], sent: '19/11/2569' },
 ];
 const DONE_PLANS = [
-  { mr: 'MRZ6900020', name: 'ตรวจ ปจ.2 รอบ ก.ค. – ก.ย. 2569', dept: 'กบค.', by: ME, budget: '30,000.00', ven: 0, contract: 'PO-2569-0077', c1: '15/06/2569', c2: '13/10/2569', days: 120, cars: [], st: 'closed', docs: ['อนุมัติ 0/0'] },
-  { mr: 'MRZ6900019', name: 'ตรวจ ปจ.2 เครนพับ ภาคกลาง ส.ค. 2569', dept: 'กบค.', by: 'นายธนวัฒน์ มีสุข', budget: '18,000.00', ven: 2, contract: '', c1: '01/08/2569', c2: '30/09/2569', days: 60, cars: ['v03', 'v04'], st: 'cancelled', docs: ['อนุมัติ 0/2'] },
+  { mr: 'MRZ6900020', apr: HEAD1, name: 'ตรวจ ปจ.2 รอบ ก.ค. – ก.ย. 2569', dept: 'กบค.', by: ME, budget: '30,000.00', ven: 0, contract: 'PO-2569-0077', c1: '15/06/2569', c2: '13/10/2569', days: 120, cars: [], st: 'closed', docs: ['อนุมัติ 0/0'] },
+  { mr: 'MRZ6900019', apr: HEAD1, name: 'ตรวจ ปจ.2 เครนพับ ภาคกลาง ส.ค. 2569', dept: 'กบค.', by: 'นายธนวัฒน์ มีสุข', budget: '18,000.00', ven: 2, contract: '', c1: '01/08/2569', c2: '30/09/2569', days: 60, cars: ['v03', 'v04'], st: 'cancelled', docs: ['อนุมัติ 0/2'] },
 ];
 const P10 = PLANS[3];
 const planOf = (mr) => PLANS.concat(DONE_PLANS).find(p => p.mr === mr);
 /* แผนเดินทาง · res = ผลรายคัน { ทะเบียน: [สถานะเอกสาร, ผล, วันที่ตรวจ, เหตุผล/ส่งกลับ, ไฟล์] } */
 const T1 = { id: 'MRZ7000010-1', mr: 'MRZ7000010', name: 'ตรวจ ปจ.2 ภาคเหนือและภาคกลาง', d1: '10/11/2569', d2: '20/12/2569', cars: ['v17', 'v18', 'v19', 'v20'],
-  costs: { v17: 9000, v18: 9000, v19: 9500, v20: 9000 }, st: 'active', by: 'กบค.', approvedBy: HEAD1 + ' · 11/11/2569',
+  costs: { v17: 9000, v18: 9000, v19: 9500, v20: 9000 }, st: 'active', by: 'กบค.', apr: HEAD1, approvedBy: HEAD1 + ' · 11/11/2569',
   res: { v17: ['approved', 'ผ่าน', '12/11/2569', '', 'ปจ2-70-8801.pdf'], v18: ['approved', 'ตรวจไม่ได้', '17/11/2569', 'ยานพาหนะอยู่ระหว่างซ่อมระบบไฮดรอลิก ไม่สามารถยกกระเช้าทดสอบได้', 'หนังสือรับรอง-72-3302.pdf'],
     v19: ['sent', 'ไม่ผ่าน', '14/11/2569', '', 'ปจ2-74-7745.pdf'], v20: ['returned', 'ผ่าน', '13/11/2569', 'เอกสารไม่ชัด อ่านเลขตัวถังไม่ได้ กรุณาสแกนใหม่', 'ปจ2-82-9956.jpg'] },
   res2: { v19: [['sent', 'ผ่าน', '14/11/2569', '', 'ปจ2-74-7745-กระเช้า.pdf']] } };   /* res2 = ผลของเครื่องที่ 2 ขึ้นไปของคัน (EXTRA_M) */
 const T2 = { id: 'MRZ7000010-2', mr: 'MRZ7000010', name: 'ตรวจ ปจ.2 ปทุมธานี (ผู้รับจ้างเสนอ)', d1: '21/12/2569', d2: '10/01/2570', cars: ['v23'], costs: { v23: 9000 }, st: 'proposed', by: 'vendor', res: {}, sent: '25/11/2569' };
-const T3 = { id: 'MRZ7000011-1', mr: 'MRZ7000011', name: 'ตรวจ ปจ.2 ชลบุรีและอุดรธานี', d1: '10/01/2570', d2: '15/02/2570', cars: ['v21', 'v22'], costs: { v21: 8500, v22: 9200 }, st: 'review', by: 'กบค.', res: {}, sent: '19/11/2569' };
+const T3 = { id: 'MRZ7000011-1', mr: 'MRZ7000011', name: 'ตรวจ ปจ.2 ชลบุรีและอุดรธานี', d1: '10/01/2570', d2: '15/02/2570', cars: ['v21', 'v22'], costs: { v21: 8500, v22: 9200 }, st: 'review', by: 'กบค.', apr: HEAD1, res: {}, sent: '19/11/2569' };
 const T1_DONE = Object.assign({}, T1, { st: 'closed', res: Object.assign({}, T1.res, { v19: ['approved', 'ไม่ผ่าน', '14/11/2569', '', 'ปจ2-74-7745.pdf'], v20: ['approved', 'ผ่าน', '13/11/2569', '', 'ปจ2-82-9956.pdf'] }),
   res2: { v19: [['approved', 'ผ่าน', '14/11/2569', '', 'ปจ2-74-7745-กระเช้า.pdf']] } });
 /* ผลรายเครื่องของคัน (เครื่องหลัก = res · เครื่องอื่น = res2) · สถานะรวมของคัน = เสร็จสิ้นเมื่อทุกเครื่องอนุมัติ อื่นๆ ตามลำดับ ส่งกลับแก้ไข › รออนุมัติ › กำลังดำเนินการ › รอดำเนินการ (carState ของเว็บ) */
@@ -2126,6 +2126,21 @@ const contractTxt = (p) => p.c1 ? p.c1 + ' – ' + p.c2 : '-';
 const missingTerms = (p) => [p.ven == null ? 'ผู้รับจ้าง' : '', p.c1 ? '' : 'ระยะเวลาตามสัญญา'].filter(Boolean);
 /* แก้ไขแผน / แก้ไขผู้รับจ้างได้จนมีแผนเดินทาง (เว็บ 30 พ.ย. 2569) */
 
+/* หน้าต่าง "ส่งอนุมัติ" คนส่งเลือกผู้อนุมัติเอง แบบ Overhaul (เจ้าของงาน 14 ธ.ค. 2569 · FLO MTD-1051 · เว็บ 708a1a3 ApproverModal + SearchPick)
+   PopupModal 640 · Input dropdown ค้นหา "ผู้อนุมัติ" + Dropdown list (comboAt · ชื่อ + "รหัสพนักงาน | ตำแหน่ง") · ปุ่ม ยกเลิก / ส่งอนุมัติ กดได้เมื่อเลือกแล้ว · มือถือ bottom sheet
+   a = { pick: ชื่อที่เลือก · open: เปิดรายการ · query: คำที่พิมพ์ (ไม่พบ = แถว Disabled "ไม่พบผู้อนุมัติที่ค้นหา") } · sub = บรรทัดรองตามจุดที่ส่ง · รายชื่อ = APPROVERS ของเว็บ (data.ts)
+   ชื่อที่เลือกแสดงเป็นแถว "ผู้อนุมัติ" ในข้อมูลแผน (p.apr) และข้อมูลแผนเดินทาง (t.apr) เฉพาะเมื่อมีชื่อ */
+const APPROVERS = [[HEAD1, '500412 | ผู้อำนวยการกองบำรุงรักษาและควบคุมยานพาหนะ'], [HEAD2, '500873 | ผู้ช่วยผู้อำนวยการกอง กบค.'], ['นายสุรชัย มั่นคง', '501226 | รองผู้อำนวยการสำนักงานใหญ่']];
+async function approverModal(scr, a, sub) {
+  a = a || {};
+  const pick = a.pick || '', q = a.query || '';
+  const dd = dropdown('ผู้อนุมัติ', a.open && q ? q : pick, { placeholder: 'ค้นหาชื่อ-นามสกุล, รหัสพนักงาน', lead: 'search-24-300-round', state: a.open ? 'Focused' : undefined });
+  await popupModal(scr, { title: 'ส่งอนุมัติ', sub, w: 640, ok: 'ส่งอนุมัติ', cancel: 'ยกเลิก', okOff: !pick, body: [dd] });
+  if (!a.open) return;
+  const k = q.trim().toLowerCase(), hit = k ? APPROVERS.filter(x => (x[0] + ' ' + x[1]).toLowerCase().indexOf(k) >= 0) : APPROVERS;
+  comboAt(scr, dd.findOne(n => n.name === 'Container') || dd, hit.length ? hit.map(x => [x[0], x[1], x[0] === pick]) : [['ไม่พบผู้อนุมัติที่ค้นหา', '', false, true]]);
+}
+
 /* ============================================================================
    ชิ้นที่ใช้ร่วม
    ============================================================================ */
@@ -2140,8 +2155,8 @@ async function dataEmpty(t, sub, btnText) {
 }
 /* ค่าจ้างตรวจรวม = ค่าจ้างรายคันของแผนรวมทุกคันที่ระบุ ไม่ต้องรออนุมัติผล (เว็บ 8cbec33 · ผู้ใช้ 27 พ.ย. 2569) · แผน = ทุกคันในแผน · แผนเดินทาง = คันในแผนเดินทาง */
 const carsTotal = (p, cars) => { const c = planCosts(p), n = cars.reduce((a, id) => a + (c[id] || 0), 0); return n ? baht(n) : '0.00 บาท'; };
-const planInfoPairs = (p) => [['เลขที่ MR', p.mr], ['ชื่อแผน', p.name], ['หน่วยงานที่สร้างแผน', p.dept + ' · ' + p.by], ['งบประมาณ', p.budget + ' บาท'],
-  ['จำนวนยานพาหนะ', p.cars.length + ' คัน'], ['สถานะแผน', p.change ? 'รออนุมัติ' : PLAN_ST[p.st][0]], ['แผนเดินทาง', p.mr === 'MRZ7000010' ? '2 แผน · ยังไม่อยู่ในแผนเดินทาง 0 คัน' : '0 แผน · ยังไม่อยู่ในแผนเดินทาง ' + p.cars.length + ' คัน']];
+const planInfoPairs = (p) => [['เลขที่ MR', p.mr], ['ชื่อแผน', p.name], ['หน่วยงานที่สร้างแผน', p.dept + ' · ' + p.by]].concat(p.apr ? [['ผู้อนุมัติ', p.apr]] : [], [['งบประมาณ', p.budget + ' บาท'],
+  ['จำนวนยานพาหนะ', p.cars.length + ' คัน'], ['สถานะแผน', p.change ? 'รออนุมัติ' : PLAN_ST[p.st][0]], ['แผนเดินทาง', p.mr === 'MRZ7000010' ? '2 แผน · ยังไม่อยู่ในแผนเดินทาง 0 คัน' : '0 แผน · ยังไม่อยู่ในแผนเดินทาง ' + p.cars.length + ' คัน']]);
 /* ค่าจ้างรายคันของแผน (Plan.costs ของเว็บ) — ข้อมูลตัวอย่างเก็บไว้ที่แผนเดินทางเดิม (T*.costs) + p.costs · ค่าจ้างตามใบสั่งจ้าง = รวมทุกคันในแผน */
 const planCosts = (p) => Object.assign({}, ...[T1, T2, T3].filter(t => t.mr === p.mr).map(t => t.costs), p.costs || {});
 const orderTxt = (p) => { const c = planCosts(p), sum = p.cars.reduce((a, id) => a + (c[id] || 0), 0); return sum ? baht(sum) : 'ยังไม่กำหนด'; };
@@ -2154,8 +2169,8 @@ async function planBoxes(p, o) {   // กล่องข้อมูลแผน
   const pairs = planInfoPairs(p).concat([['ค่าจ้างตรวจรวม', carsTotal(p, p.cars)]], o.extra || []);
   return [col('Section', [await sectionLabel('ข้อมูลแผน'), kv(pairs)], 16), col('Section', [await sectionLabel('ข้อมูลผู้รับจ้าง'), kv(vendorPairs(p))], 16)];
 }
-const tripPairs = (t, p) => [['ชื่อแผนเดินทาง', t.name], ['แผนตรวจ ปจ.2', p.mr + ' · ' + p.name], ['สร้างโดย', t.by === 'vendor' ? 'ผู้รับจ้าง · ' + vend(p)[0] : p.dept], ['ช่วงวันที่ดำเนินการ', t.d1 + ' – ' + t.d2],
-  ['จำนวนยานพาหนะ', t.cars.length + ' คัน'], ['สถานะ', TRIP_ST[t.st][0]], ['อนุมัติโดย', t.approvedBy || '-']];
+const tripPairs = (t, p) => [['ชื่อแผนเดินทาง', t.name], ['แผนตรวจ ปจ.2', p.mr + ' · ' + p.name], ['สร้างโดย', t.by === 'vendor' ? 'ผู้รับจ้าง · ' + vend(p)[0] : p.dept]].concat(t.apr ? [['ผู้อนุมัติ', t.apr]] : [], [['ช่วงวันที่ดำเนินการ', t.d1 + ' – ' + t.d2],
+  ['จำนวนยานพาหนะ', t.cars.length + ' คัน'], ['สถานะ', TRIP_ST[t.st][0]], ['อนุมัติโดย', t.approvedBy || '-']]);
 const tripVendorPairs = (t, p) => [['ผู้รับจ้าง', vend(p)[0]], ['เบอร์โทรผู้รับจ้าง', vend(p)[1]], ['เลขที่สัญญา/ใบสั่งจ้าง', p.contract || '-'], ['ระยะเวลาตามสัญญา (' + p.days + ' วัน)', contractTxt(p)]].concat([['ค่าจ้างตามใบสั่งจ้าง', orderTxt(p)], ['ค่าจ้างตรวจรวม', carsTotal(p, t.cars)]]);
 async function tripBoxes(t, p, vendor) {
   const parts = [];
@@ -2257,6 +2272,8 @@ async function planForm(name, o) {
   if (o.costFor) await formModal(scr, { title: 'กำหนดค่าจ้างตรวจ · ' + ticked.length + ' คัน', sub: 'ใส่ค่าเดียวกันให้ทุกคันที่ติ๊ก', fields: [{ label: 'ค่าจ้างตรวจ (บาท)', value: '9,000.00' }], ok: 'บันทึก' });
   if (o.drop) await confirm(scr, { danger: true, title: 'เอายานพาหนะออกจากแผน', sub: V[o.drop][0] + ' จะถูกเอาออกจากแผนนี้ เพิ่มกลับได้ภายหลัง', ok: 'เอาออก' });
   if (o.leave) await confirm(scr, { title: 'ยืนยันการออกจากหน้านี้', sub: 'ข้อมูลที่กรอกไว้จะไม่ถูกบันทึก', cancel: 'ยกเลิก', ok: 'ยืนยัน' });
+  /* กดบันทึกและส่งอนุมัติ = เลือกผู้อนุมัติก่อน (PlanForm ของเว็บ 708a1a3) · แก้ไขแผน = เปิดมาพร้อมชื่อที่เลือกครั้งก่อน + บรรทัดรอง */
+  if (o.send) await approverModal(scr, o.send, o.edit ? 'แผนจะกลับเป็นสถานะรออนุมัติ และส่งให้ผู้อนุมัติตรวจสอบอีกครั้ง' : undefined);
   return scr;
 }
 /* หน้าต่างเพิ่มยานพาหนะ (VehiclePicker ของเว็บ) — ติ๊กเลือก · ตัวกรอง 4 ช่อง · คันที่อยู่ในแผนอื่นที่ยังไม่เสร็จสิ้นไม่แสดง (ตามระบบจริง ผู้ใช้ 10 ธ.ค. 2569 · เดิมแสดงแต่เลือกไม่ได้) */
@@ -2401,7 +2418,8 @@ async function planDetail(name, o) {
   if (o.cancel) await formModal(scr, { title: 'ยกเลิกแผน ' + p.mr, sub: 'ยกเลิกได้เฉพาะแผนที่ยังไม่มีผลตรวจ · แผนเดินทางของแผนนี้จะถูกลบ และยานพาหนะกลับไปเลือกเข้าแผนอื่นได้', fields: [{ label: 'เหตุผลที่ยกเลิก', value: o.cancel === 2 ? 'ผู้รับจ้างยกเลิกสัญญา' : '', area: 1, placeholder: 'ระบุเหตุผล' }], ok: 'ยกเลิกแผน', danger: true });
   if (o.del) await confirm(scr, { danger: true, title: 'ยืนยันการลบแผนตรวจ ปจ.2', sub: 'แผนและรายการยานพาหนะในแผนจะถูกลบ ไม่สามารถกู้คืนได้', ok: 'ลบแผน' });
   if (o.picker) await vehiclePicker(scr, Object.assign({ sub: 'แสดงเฉพาะยานพาหนะประเภท 09 ที่ต้องตรวจ ปจ.2 · ระยะเวลาตามสัญญา ' + contractTxt(p), pool: ['v01', 'v03', 'v04', 'v05'] }, o.picker));
-  if (o.addAsk) await confirm(scr, { title: 'ส่งขอเพิ่มยานพาหนะ ' + o.addAsk.length + ' คัน ให้หัวหน้า กบค. อนุมัติ', sub: 'แผนทำงานต่อได้ระหว่างรอ · คันที่ขอเพิ่มใส่แผนเดินทางได้และผู้รับจ้างเห็นหลังอนุมัติ · กำหนดค่าจ้างรายคันได้ที่ไอคอนท้ายแถว', ok: 'ส่งอนุมัติ' });
+  /* ขอเพิ่มยานพาหนะ = หน้าต่างส่งอนุมัติเลือกผู้อนุมัติ แทนหน้าต่างยืนยันเดิม (เว็บ 708a1a3 · ข้อความอธิบายเดิมเป็นบรรทัดรอง) · o.send = สถานะช่องผู้อนุมัติ */
+  if (o.addAsk) await approverModal(scr, o.send, 'ขอเพิ่มยานพาหนะ ' + o.addAsk.length + ' คัน · แผนทำงานต่อได้ระหว่างรอ · คันที่ขอเพิ่มใส่แผนเดินทางได้และผู้รับจ้างเห็นหลังอนุมัติ · กำหนดค่าจ้างรายคันได้ที่ไอคอนท้ายแถว');
   /* แก้ไขผู้รับจ้างหลังอนุมัติ (TermsModal ของเว็บ): ผู้รับจ้าง + เบอร์ + สัญญา 3 ช่อง + วันสิ้นสุดระบบคำนวณ · ไม่บังคับทุกช่อง */
   if (o.terms) { const tm = o.terms, ven = tm.ven != null ? tm.ven : p.ven, days = tm.days || (p.days ? String(p.days) : ''), c1 = tm.c1 || p.c1 || '';
     const venDd = dropdown('ผู้รับจ้าง', tm.venOpen ? tm.venQuery : ven != null ? VENDORS[ven][0] : '', { placeholder: 'ค้นหาชื่อผู้รับจ้าง', lead: 'search-24-300-round', optional: true, state: tm.venOpen ? 'Focused' : undefined });
@@ -2410,6 +2428,8 @@ async function planDetail(name, o) {
         field('วันเริ่มต้นสัญญา', c1, { lead: 'calendar_month-24-300-round', placeholder: 'ระบุวันที่', optional: true }), field('ระยะเวลาตามสัญญา (วัน)', days, { placeholder: 'เช่น 90', optional: true }), field('วันสิ้นสุดสัญญา', tm.c2 || p.c2 || '', { state: 'Readonly', placeholder: 'ระบบคำนวณให้', optional: true }),
         field('เลขที่สัญญา/ใบสั่งจ้าง', tm.contract || p.contract, { optional: true, placeholder: 'ระบุเลขที่สัญญาหรือใบสั่งจ้าง' })] });
     if (tm.venOpen) comboAt(scr, venDd.findOne(n => n.name === 'Container') || venDd, vendorHits(VENDORS, tm.venQuery, '')); }
+  /* แก้ไขผู้รับจ้าง กดส่งอนุมัติ = หน้าต่างแก้ไขผู้รับจ้างซ่อน แล้วเปิดหน้าต่างส่งอนุมัติ (ไม่ซ้อน popup · เว็บ 708a1a3) */
+  if (o.termsSend) await approverModal(scr, o.termsSend, 'แก้ไขผู้รับจ้าง · แก้แล้วต้องส่งหัวหน้า กบค. อนุมัติใหม่ · ระหว่างรอ แผนเป็นรออนุมัติ');
   if (o.export) await popupModal(scr, { title: 'ส่งออกแผน', sub: p.mr + ' · ข้อมูลแผน ผู้รับจ้าง แผนเดินทาง และยานพาหนะในแผนทั้งหมด', w: 640, ok: 'ส่งออก',
     body: [labeled('รูปแบบไฟล์', radioCards([['PDF', 'เอกสาร A4 สำหรับพิมพ์หรือแนบเอกสาร'], ['Excel', 'ไฟล์ .csv เปิดด้วย Excel ได้']], 0))] });
   if (o.costBulk) await formModal(scr, { title: 'กำหนดค่าจ้างตรวจ · ' + ticked.length + ' คัน', sub: 'ใส่ค่าเดียวกันให้ทุกคันที่ติ๊ก คันที่กำหนดไว้แล้วเปลี่ยนเป็นค่านี้ · ค่าจ้างตรวจรายคันของแผน ใช้กับแผนเดินทางและผู้รับจ้างเห็น · ผลที่ผู้รับจ้างส่งแล้วคงค่าเดิมของตอนส่ง', fields: [{ label: 'ค่าจ้างตรวจ (บาท)', value: o.costValue || '' }], ok: 'บันทึก' });
@@ -2460,6 +2480,8 @@ async function tripForm(name, o) {
   if (o.drop) await confirm(scr, { danger: true, title: 'เอายานพาหนะออกจากแผนเดินทาง', sub: V[o.drop][0] + ' จะกลับไปเป็นคันที่ยังไม่มีแผนเดินทาง เพิ่มกลับได้ภายหลัง', ok: 'เอาออก' });
   /* ผู้รับจ้างแก้แผนเดินทางที่ดำเนินการอยู่ = ถามก่อน (ต้องตรวจและอนุมัติใหม่ · เว็บ 4656754) */
   if (o.askLive) await confirm(scr, { title: 'แก้ไขแผนเดินทางที่ดำเนินการอยู่', sub: 'ต้องให้ ' + p.dept + ' ตรวจและหัวหน้า ' + p.dept + ' อนุมัติใหม่ · ผลที่ส่งหรืออนุมัติแล้วยังอยู่ · ระหว่างรอ บันทึกผลตรวจไม่ได้', ok: 'บันทึกและส่ง' });
+  /* หน่วยงานที่สร้างแผนกดบันทึกและส่งอนุมัติ (สร้าง · แก้ที่ยังไม่อนุมัติ · ส่งที่ผู้รับจ้างเสนอ) = เลือกผู้อนุมัติก่อน · แก้ที่ดำเนินการอยู่และผู้รับจ้างส่งให้หน่วยงาน ไม่เปิด (TripForm ของเว็บ 708a1a3) */
+  if (o.send) await approverModal(scr, o.send);
   return scr;
 }
 const TRIP_FILLED = { name: 'ตรวจ ปจ.2 ภาคเหนือและภาคกลาง', d1: '01/12/2569', d2: '15/01/2570', cars: ['v17', 'v18', 'v19'], costs: { v17: 9000, v18: 9500, v19: 9000 } };
@@ -2834,7 +2856,7 @@ async function caretaker(name, o) {
 const T1_V20 = { v20: ['draft', 'ผ่าน', '13/11/2569', '', 'ปจ2-82-9956-ใหม่.pdf'] };
 /* แผนที่ขอแก้สัญญาหลังอนุมัติ: ค่าใหม่ใช้ทันที · change = ค่าเดิม (แสดง "เดิม: ...") · ทั้งแผนเป็นรออนุมัติ */
 /* แผนที่อนุมัติแล้วแต่ยังไม่มีผู้รับจ้างและสัญญา (เว็บ 30 พ.ย. 2569) */
-const P14 = { mr: 'MRZ7000014', costs: {}, name: 'ตรวจ ปจ.2 รอบ ธ.ค. 2569 – ก.พ. 2570', dept: 'กบค.', by: ME, budget: '40,000.00', ven: null, contract: '', c1: '', c2: '', days: 0, cars: ['v01', 'v03', 'v04', 'v05'], st: 'approved', docs: ['อนุมัติ 0/4'] };
+const P14 = { mr: 'MRZ7000014', apr: HEAD1, costs: {}, name: 'ตรวจ ปจ.2 รอบ ธ.ค. 2569 – ก.พ. 2570', dept: 'กบค.', by: ME, budget: '40,000.00', ven: null, contract: '', c1: '', c2: '', days: 0, cars: ['v01', 'v03', 'v04', 'v05'], st: 'approved', docs: ['อนุมัติ 0/4'] };
 const P14_COST = Object.assign({}, P14, { costs: { v01: 9000, v03: 9000, v04: 9000, v05: 9000 } });
 const P14_FULL = Object.assign({}, P14_COST, { ven: 0, contract: 'PO-2570-0150', c1: '01/12/2569', c2: '01/03/2570', days: 90 });
 const P14_CHANGE = Object.assign({}, P14_FULL, { change: { ven: '-', tel: '-', contract: '', term: 'ยังไม่ระบุ' } });
@@ -2891,12 +2913,18 @@ const SCENARIOS = [
     ['ส่งอนุมัติสำเร็จ', async () => { const s = await planList('S2 ส่งสำเร็จ', { rows: [Object.assign({}, PLANS[3], { mr: 'MRZ7000014', name: FILLED.name, cars: FILLED.cars, st: 'review', docs: ['อนุมัติ 0/4'], c1: '01/12/2569', c2: '01/03/2570' })].concat(PLANS) }); notify(s, 'สร้างแผนตรวจ ปจ.2 MRZ7000014 และส่งให้หัวหน้า กบค. อนุมัติแล้ว'); return s; }],
     // 2 ธ.ค. 2569 ช่องผู้รับจ้างพิมพ์ค้นหาอย่างน้อย 3 ตัวอักษร — ต่อท้าย
     ['ผู้รับจ้าง พิมพ์ไม่ถึง 3 ตัวอักษร', () => planForm('S2 ผู้รับจ้างพิมพ์ไม่ถึง 3 ตัว', { values: { name: FILLED.name }, vendorOpen: true, vendorQuery: 'บจ' })],
-    ['ผู้รับจ้าง ค้นหาไม่พบ', () => planForm('S2 ผู้รับจ้างค้นหาไม่พบ', { values: { name: FILLED.name }, vendorOpen: true, vendorQuery: 'ศรีสยาม' })]]],
+    ['ผู้รับจ้าง ค้นหาไม่พบ', () => planForm('S2 ผู้รับจ้างค้นหาไม่พบ', { values: { name: FILLED.name }, vendorOpen: true, vendorQuery: 'ศรีสยาม' })],
+    // 14 ธ.ค. 2569 ส่งอนุมัติเลือกผู้อนุมัติเอง (MTD-1051) — ต่อท้าย
+    ['ส่งอนุมัติ · เลือกผู้อนุมัติ', () => planForm('S2 เลือกผู้อนุมัติ', { values: FILLED, send: {} })],
+    ['ส่งอนุมัติ · รายชื่อผู้อนุมัติ', () => planForm('S2 รายชื่อผู้อนุมัติ', { values: FILLED, send: { open: true } })],
+    ['ส่งอนุมัติ · ค้นหาผู้อนุมัติไม่พบ', () => planForm('S2 ผู้อนุมัติค้นหาไม่พบ', { values: FILLED, send: { open: true, query: 'สมหมาย' } })],
+    ['ส่งอนุมัติ · เลือกผู้อนุมัติแล้ว', () => planForm('S2 เลือกผู้อนุมัติแล้ว', { values: FILLED, send: { pick: HEAD1 } })]]],
   ['S3 · กบค. แก้ไขหรือลบแผนที่ยังไม่อนุมัติ', [
     ['รายละเอียดแผนรออนุมัติ', () => planDetail('S3 รออนุมัติ', { plan: PLANS[1] })],
     ['แผนถูกส่งกลับแก้ไข', () => planDetail('S3 ส่งกลับแก้ไข', { plan: Object.assign({}, PLANS[1], { st: 'returned' }) })],
     ['ฟอร์มแก้ไข (ส่งกลับแก้ไข)', () => planForm('S3 ฟอร์มแก้ไข', { edit: true, returned: true, values: { name: PLANS[1].name, ven: 2, contract: '', c1: '15/01/2570', days: '45', c2: '01/03/2570', budget: '10,000.00', cars: ['v24'] } })],
-    ['ยืนยันการลบแผน', () => planDetail('S3 ลบแผน', { plan: PLANS[1], del: true })]]],
+    ['ยืนยันการลบแผน', () => planDetail('S3 ลบแผน', { plan: PLANS[1], del: true })],
+    ['ส่งอนุมัติอีกครั้ง · ผู้อนุมัติที่เลือกครั้งก่อน', () => planForm('S3 ส่งอนุมัติอีกครั้ง', { edit: true, returned: true, values: { name: PLANS[1].name, ven: 2, contract: '', c1: '15/01/2570', days: '45', c2: '01/03/2570', budget: '10,000.00', cars: ['v24'] }, send: { pick: PLANS[1].apr } })]]],
   ['S4 · หัวหน้า กบค. อนุมัติแผน', [
     ['แท็บแผนใหญ่ รออนุมัติ', () => approvals('S4 รายการ')],
     ['ติ๊กหลายแผน', () => approvals('S4 ติ๊กหลายแผน', { ticked: [0, 1] })],
@@ -2928,7 +2956,8 @@ const SCENARIOS = [
     ['ทุกคันอยู่ในแผนเดินทางแล้ว (แก้ไขแผนเดินทาง)', () => tripForm('S6 ไม่มีคันให้เพิ่ม', { trip: T1, values: { name: T1.name, d1: T1.d1, d2: T1.d2, cars: T1.cars, costs: T1.costs }, picker: { ticked: [], pool: [], total: 0 } })],
     ['แก้ไขยานพาหนะรายคัน', () => tripForm('S6 แก้ไขรายคัน', { values: TRIP_FILLED, carEdit: 'v17' })],
     ['กรอกครบ', () => tripForm('S6 กรอกครบ', { values: TRIP_FILLED })],
-    ['ส่งอนุมัติสำเร็จ', async () => { const s = await planDetail('S6 ส่งสำเร็จ', { plan: PLANS[2], trips: [T3] }); notify(s, 'สร้างแผนเดินทางและส่งให้หัวหน้า กบค. อนุมัติแล้ว'); return s; }]]],
+    ['ส่งอนุมัติสำเร็จ', async () => { const s = await planDetail('S6 ส่งสำเร็จ', { plan: PLANS[2], trips: [T3] }); notify(s, 'สร้างแผนเดินทางและส่งให้หัวหน้า กบค. อนุมัติแล้ว'); return s; }],
+    ['ส่งอนุมัติ · เลือกผู้อนุมัติ', () => tripForm('S6 เลือกผู้อนุมัติ', { values: TRIP_FILLED, send: { pick: HEAD1 } })]]],
   ['S7 · ผู้รับจ้างเห็นแผนและเสนอแผนเดินทาง', [
     ['เอกสาร ปจ.2 (รายการแผน)', () => vendorPlans('S7 รายการแผน')],
     ['ยังไม่มีแผน', () => vendorPlans('S7 ยังไม่มีแผน', { rows: [] })],
@@ -2940,14 +2969,16 @@ const SCENARIOS = [
     ['รายละเอียดแผน · มีแผนเดินทางที่เสนอ', () => planDetail('S8 แผนมีข้อเสนอ')],
     ['เปิดแผนเดินทางที่เสนอ = หน้าแก้ไข', () => tripForm('S8 เปิดข้อเสนอ', { trip: T2, values: TRIP_VENDOR })],
     ['ยืนยันลบแผนเดินทาง', () => tripForm('S8 ลบข้อเสนอ', { trip: T2, values: TRIP_VENDOR, del: true })],
-    ['ส่งอนุมัติสำเร็จ', async () => { const s = await tripDetail('S8 ส่งสำเร็จ', { trip: Object.assign({}, T2, { st: 'review' }) }); notify(s, 'ส่งแผนเดินทาง ' + T2.name + ' ให้หัวหน้า กบค. อนุมัติแล้ว'); return s; }]]],
+    ['ส่งอนุมัติสำเร็จ', async () => { const s = await tripDetail('S8 ส่งสำเร็จ', { trip: Object.assign({}, T2, { st: 'review', apr: HEAD1 }) }); notify(s, 'ส่งแผนเดินทาง ' + T2.name + ' ให้หัวหน้า กบค. อนุมัติแล้ว'); return s; }],
+    ['ส่งอนุมัติ · เลือกผู้อนุมัติ', () => tripForm('S8 เลือกผู้อนุมัติ', { trip: T2, values: TRIP_VENDOR, send: { pick: HEAD1 } })]]],
   ['S9 · หัวหน้า กบค. อนุมัติแผนเดินทาง', [
     ['แท็บแผนเดินทาง', () => approvals('S9 รายการ', { tab: 1 })],
     ['รายละเอียดเพื่ออนุมัติ', () => tripApproval('S9 รายละเอียด')],
     ['เลือกอนุมัติ', () => tripApproval('S9 เลือกอนุมัติ', { sel: 0 })],
     ['ส่งกลับแก้ไขพร้อมเหตุผล', () => tripApproval('S9 ส่งกลับ', { sel: 1, reason: 'ตรวจวันที่อีกครั้ง' })],
     ['ฟอร์มแก้ไขที่ถูกส่งกลับ (กบค.)', () => tripForm('S9 แก้ไขที่ถูกส่งกลับ', { plan: PLANS[2], trip: Object.assign({}, T3, { st: 'returned' }), values: { name: T3.name, d1: T3.d1, d2: T3.d2, cars: T3.cars, costs: T3.costs } })],
-    ['อนุมัติสำเร็จ', () => approvals('S9 อนุมัติสำเร็จ', { tab: 1, rows: [], waitN: 0, toast: 'อนุมัติแผนเดินทาง ' + T3.name + ' แล้ว · แจ้ง กรย. และผู้ดูแลยานพาหนะแล้ว' })]]],
+    ['อนุมัติสำเร็จ', () => approvals('S9 อนุมัติสำเร็จ', { tab: 1, rows: [], waitN: 0, toast: 'อนุมัติแผนเดินทาง ' + T3.name + ' แล้ว · แจ้ง กรย. และผู้ดูแลยานพาหนะแล้ว' })],
+    ['ส่งอนุมัติอีกครั้ง (กบค.) · ผู้อนุมัติที่เลือกครั้งก่อน', () => tripForm('S9 ส่งอนุมัติอีกครั้ง', { plan: PLANS[2], trip: Object.assign({}, T3, { st: 'returned' }), values: { name: T3.name, d1: T3.d1, d2: T3.d2, cars: T3.cars, costs: T3.costs }, send: { pick: T3.apr } })]]],
   ['S10 · ผู้รับจ้างบันทึกผลตรวจรายคันและส่งอนุมัติ', [
     ['แผนเดินทางของผู้รับจ้าง', () => vendorTrip('S10 แผนเดินทาง')],
     ['บันทึกผล · ฟอร์มว่าง', () => vendorTrip('S10 ฟอร์มว่าง', { trip: Object.assign({}, T1, { res: Object.assign({}, T1.res, { v20: undefined }) }), result: { car: 'v20', res: '' } })],
@@ -3007,7 +3038,7 @@ const SCENARIOS = [
     ['กรย. · นัดตรวจคันละ 1 ข้อความ (ข้อความเดียวกับผู้ดูแล)', () => withBell(planList('S14 กรย. นัดตรวจ'), NOTI_KRY_APPT)]]],
   ['S15 · กบค. เพิ่มยานพาหนะหลังแผนอนุมัติ (ส่งหัวหน้าอนุมัติ)', [
     ['หน้าต่างเพิ่มยานพาหนะเข้าแผน', () => planDetail('S15 เพิ่มยานพาหนะ', { noCheck: true, picker: { ticked: ['v01'] } })],
-    ['ยืนยันส่งขออนุมัติ', () => planDetail('S15 ยืนยันส่ง', { noCheck: true, addAsk: ['v01'] })],
+    ['ส่งขออนุมัติ · เลือกผู้อนุมัติ', () => planDetail('S15 ยืนยันส่ง', { noCheck: true, addAsk: ['v01'], send: { pick: HEAD1 } })],
     ['รออนุมัติเพิ่มเข้าแผน', () => planDetail('S15 รออนุมัติเพิ่ม', { noCheck: true, adding: ['v01'], toast: 'ส่งขอเพิ่มยานพาหนะ 1 คันให้หัวหน้า กบค. อนุมัติแล้ว' })],
     ['หัวหน้า · คำขอเพิ่มในรายการ', () => approvals('S15 หัวหน้ารายการ', { waitN: 3, rows: [[P10.mr, 'ขอเพิ่มยานพาหนะ 1 คัน · ' + P10.name, contractTxt(P10), '1 คัน', '27/11/2569'], [PLANS[1].mr, PLANS[1].name, contractTxt(PLANS[1]), '1 คัน', PLANS[1].sent], [PLANS[5].mr, PLANS[5].name, contractTxt(PLANS[5]), '1 คัน', PLANS[5].sent]] })],
     ['หัวหน้า · พิจารณาคำขอเพิ่ม', () => planApproval('S15 หัวหน้าพิจารณา', { plan: P10, mode: 'add', adding: ['v01'], sel: 0 })],
@@ -3026,7 +3057,9 @@ const SCENARIOS = [
     ['หัวหน้าส่งกลับ · ผู้รับจ้างและสัญญากลับเป็นค่าเดิม', () => planDetail('S16 ส่งกลับ', { plan: P14_FULL, trips: [], changeReturned: 'ผู้รับจ้างไม่ตรงกับใบสั่งจ้าง' })],
     ['แก้ไขแผนที่อนุมัติแล้ว', () => planForm('S16 แก้ไขแผน', { edit: true, approved: true, values: FILLED })],
     ['บันทึกแล้ว · แผนกลับไปรออนุมัติ', () => planDetail('S16 แก้ไขแผนแล้ว', { plan: Object.assign({}, P14_FULL, { st: 'review' }), trips: [], toast: 'บันทึกแผน MRZ7000014 และส่งให้หัวหน้า กบค. อนุมัติอีกครั้งแล้ว' })],
-    ['มีแผนเดินทางแล้ว · แก้ไขแผนและผู้รับจ้างไม่ได้', () => planDetail('S16 มีแผนเดินทาง', { noCheck: true })]]],
+    ['มีแผนเดินทางแล้ว · แก้ไขแผนและผู้รับจ้างไม่ได้', () => planDetail('S16 มีแผนเดินทาง', { noCheck: true })],
+    ['แก้ไขผู้รับจ้าง · ส่งอนุมัติ เลือกผู้อนุมัติ', () => planDetail('S16 ผู้รับจ้าง เลือกผู้อนุมัติ', { plan: P14_COST, trips: [], termsSend: { pick: HEAD1 } })],
+    ['แก้ไขแผนที่อนุมัติแล้ว · ส่งอนุมัติอีกครั้ง', () => planForm('S16 แก้ไขแผน ส่งอนุมัติ', { edit: true, approved: true, values: FILLED, send: { pick: P14.apr } })]]],
   ['S17 · ผู้รับจ้างแก้ไข ลบ เอายานพาหนะออกจากแผนเดินทางที่ตัวเองเสนอ', [
     ['แผนเดินทางที่เสนอ · ปุ่มแก้ไขและลบ', () => vendorTrip('S17 แผนเดินทางที่เสนอ', { trip: T2 })],
     ['หน้าแก้ไขแผนเดินทาง', () => tripForm('S17 แก้ไข', { byVendor: true, trip: T2, values: TRIP_VENDOR })],
