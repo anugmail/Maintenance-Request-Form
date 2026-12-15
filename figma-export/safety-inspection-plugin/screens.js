@@ -587,10 +587,15 @@ async function planDetail(name, o) {
   /* แก้ไขผู้รับจ้างหลังอนุมัติ (TermsModal ของเว็บ): ผู้รับจ้าง + เบอร์ + สัญญา 3 ช่อง + วันสิ้นสุดระบบคำนวณ · ไม่บังคับทุกช่อง */
   if (o.terms) { const tm = o.terms, ven = tm.ven != null ? tm.ven : p.ven, days = tm.days || (p.days ? String(p.days) : ''), c1 = tm.c1 || p.c1 || '';
     const venDd = dropdown('ผู้รับจ้าง', tm.venOpen ? tm.venQuery : ven != null ? VENDORS[ven][0] : '', { placeholder: 'ค้นหาชื่อผู้รับจ้าง', lead: 'search-24-300-round', optional: true, state: tm.venOpen ? 'Focused' : undefined });
-    await popupModal(scr, { title: 'แก้ไขผู้รับจ้าง', sub: 'แก้แล้วต้องส่งหัวหน้า กบค. อนุมัติใหม่ · ระหว่างรอ แผนเป็นรออนุมัติ', w: 500, ok: 'ส่งอนุมัติ', okOff: !tm.days && tm.ven == null,
-      body: [venDd, field('เบอร์โทรผู้รับจ้าง', ven != null ? VENDORS[ven][1] : '', { placeholder: '0XX-XXX-XXXX', optional: ven == null }),
-        field('วันเริ่มต้นสัญญา', c1, { lead: 'calendar_month-24-300-round', placeholder: 'ระบุวันที่', optional: true }), field('ระยะเวลาตามสัญญา (วัน)', days, { placeholder: 'เช่น 90', optional: true }), field('วันสิ้นสุดสัญญา', tm.c2 || p.c2 || '', { state: 'Readonly', placeholder: 'ระบบคำนวณให้', optional: true }),
-        field('เลขที่สัญญา/ใบสั่งจ้าง', tm.contract || p.contract, { optional: true, placeholder: 'ระบุเลขที่สัญญาหรือใบสั่งจ้าง' })] });
+    /* ผังเดียวกับระบบจริง (เว็บ 15 ธ.ค. 2569): แถว 1 เบอร์ · เลขที่สัญญา · ผู้รับจ้าง · แถว 2 วันเริ่ม · จำนวนวัน · วันสิ้นสุด · จอมือถือเรียงลงตามลำดับเดียวกัน */
+    const tel = field('เบอร์โทรผู้รับจ้าง', ven != null ? VENDORS[ven][1] : '', { placeholder: '0XX-XXX-XXXX', optional: ven == null });
+    const no = field('เลขที่สัญญา/ใบสั่งจ้าง', tm.contract || p.contract, { optional: true, placeholder: 'ระบุเลขที่สัญญาหรือใบสั่งจ้าง' });
+    const start = field('วันเริ่มต้นสัญญา', c1, { lead: 'calendar_month-24-300-round', placeholder: 'ระบุวันที่', optional: true });
+    const len = field('ระยะเวลาตามสัญญา (วัน)', days, { placeholder: 'เช่น 90', optional: true });
+    const fin = field('วันสิ้นสุดสัญญา', tm.c2 || p.c2 || '', { state: 'Readonly', placeholder: 'ระบบคำนวณให้', optional: true });
+    const line = (cells, widths) => { const r = frame('Row', 'HORIZONTAL', { gap: 12 }); cells.forEach((c, i) => { r.appendChild(c); if (widths) c.resize(widths[i], c.height); else c.layoutGrow = 1; }); return r; };
+    const body = MOB ? [tel, no, venDd, start, len, fin] : [line([tel, no, venDd], [172, 236, 296]), line([start, len, fin])];
+    await popupModal(scr, { title: 'แก้ไขผู้รับจ้าง · ' + p.mr, sub: 'ทุกช่องไม่บังคับ · แผนกลับเป็นรออนุมัติจนกว่าหัวหน้า กบค. อนุมัติการแก้ไข', w: 800, ok: 'ส่งอนุมัติ', okOff: !tm.days && tm.ven == null, body });
     if (tm.venOpen) comboAt(scr, venDd.findOne(n => n.name === 'Container') || venDd, vendorHits(VENDORS, tm.venQuery, '')); }
   /* แก้ไขผู้รับจ้าง กดส่งอนุมัติ = หน้าต่างแก้ไขผู้รับจ้างซ่อน แล้วเปิดหน้าต่างส่งอนุมัติ (ไม่ซ้อน popup · เว็บ 708a1a3) */
   if (o.termsSend) await approverModal(scr, o.termsSend, 'แก้ไขผู้รับจ้าง · แก้แล้วต้องส่งหัวหน้า กบค. อนุมัติใหม่ · ระหว่างรอ แผนเป็นรออนุมัติ');
