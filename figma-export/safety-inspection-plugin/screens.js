@@ -94,10 +94,10 @@ function headCheck(t, rows) {   // ติ๊กทั้งหมดที่ห
   setProps(hc, { Checkbox: 'True' });
   const cb = find(hc, 'Checkbox'); if (cb) setProps(cb, { Type: n === 0 ? 'Unselected' : n === ok.length ? 'Selected' : 'Indeterminate', State: ok.length ? 'Default' : 'Disabled' });
 }
-async function searchNotFound() {
+async function searchNotFound(noButton) {   // noButton = หน้าที่ไม่มีปุ่มตัวกรอง (รายการแผน 15 ธ.ค. 2569)
   const es = inst('Empty state/Search not found');
   await text(es, 'Text', 'ไม่พบข้อมูล'); await text(es, 'Supporting text', 'เปลี่ยนคำค้นหรือเงื่อนไขแล้วลองใหม่อีกครั้ง');
-  es.findAll(n => n.type === 'INSTANCE' && /button/i.test(n.name)).forEach((b, i) => { if (i === 0) setProps(b, { Text: 'ล้างตัวกรอง', 'Leading icon': false, 'Trailing icon': false }); else b.visible = false; });
+  es.findAll(n => n.type === 'INSTANCE' && /button/i.test(n.name)).forEach((b, i) => { if (i === 0 && !noButton) setProps(b, { Text: 'ล้างตัวกรอง', 'Leading icon': false, 'Trailing icon': false }); else b.visible = false; });
   return es;
 }
 async function popupModal(scr, o) {   // Background overlay + กรอบ Modal + Modal header + เนื้อหา + Modal footer · มือถือ = bottom sheet
@@ -365,7 +365,7 @@ const viewCell = () => ({ icons: ['quick_reference_all-24-300-round'] });
    ============================================================================ */
 const LIST_COLS = [['เลขที่ MR', 140, 'Lead text'], ['ชื่อแผน', 0], ['หน่วยงานที่สร้างแผน', 190], ['จำนวนวันคงเหลือตามสัญญา', 210, undefined, 'Swap'], ['ยานพาหนะ', 110], ['เอกสาร ปจ.2', 150], ['สถานะ', 140], ['', 72]];
 const planMenuN = (p) => p.dept !== 'กบค.' ? 1 : (p.st === 'review' || p.st === 'returned') ? 3 : 1;
-const listRow = (p) => [p.mr, p.name, { text: p.dept, sub: p.by }, p.c1 ? { text: daysLeft(p), sub: contractTxt(p) } : '-', p.cars.length + ' คัน', { text: p.docs[0], sub: p.docs[1] }, { pill: PLAN_ST[p.st] }, actCell(planMenuN(p))];
+const listRow = (p, done) => [p.mr, p.name, { text: p.dept, sub: p.by }, p.c1 ? { text: done ? '-' : daysLeft(p), sub: contractTxt(p) } : '-',   /* แท็บเสร็จสิ้นและยกเลิกไม่นับวัน (MTD-1091) */ p.cars.length + ' คัน', { text: p.docs[0], sub: p.docs[1] }, { pill: PLAN_ST[p.st] }, actCell(planMenuN(p))];
 async function planList(name, o) {
   o = o || {};
   const { scr, page } = await shell(name, { title: 'บำรุงรักษาตามวาระ', crumbs: ['บำรุงรักษาตามวาระ'] });
@@ -374,12 +374,11 @@ async function planList(name, o) {
   if (o.empty) { add(sec, await dataEmpty('ยังไม่มีแผนตรวจ ปจ.2', 'เมื่อสร้างแผนตรวจ ปจ.2 รายการแผนจะแสดงที่นี่', 'สร้างแผนตรวจ ปจ.2'), 'h'); return scr; }
   add(sec, await tabs([['แผนตรวจ ปจ.2', null], ['เสร็จสิ้นและยกเลิก', null]], o.tab || 0), 'h');
   const list = o.rows || (o.tab ? DONE_PLANS : PLANS);
-  add(sec, await tableHeader({ query: o.query, chips: o.chips, filterCount: o.chips ? o.chips.length : 0, primary: 'สร้างแผนตรวจ ปจ.2' }), 'h');
-  if (!list.length) add(sec, await searchNotFound(), 'h');
-  else add(sec, await tblShort(LIST_COLS, list.map(listRow), { pagination: list.length }), 'h');
+  add(sec, await tableHeader({ query: o.query, noFilter: true, primary: 'สร้างแผนตรวจ ปจ.2' }), 'h');   /* 15 ธ.ค. 2569 เอาปุ่มตัวกรองออกจากหน้ารายการแผน (MTD-1093) */
+  const cols = o.tab ? LIST_COLS.map(c => c[3] === 'Swap' ? c.slice(0, 2) : c) : LIST_COLS;
+  if (!list.length) add(sec, await searchNotFound(true), 'h');
+  else add(sec, await tblShort(cols, list.map(p => listRow(p, !!o.tab)), { pagination: list.length }), 'h');
   if (o.menu) rowMenu(scr, MENU.slice(0, o.menu));
-  if (o.filter) await filterPanel(scr, [multiDropdown('สถานะ', o.filter.st || [], { placeholder: 'ทั้งหมด', optional: true }), multiDropdown('หน่วยงานที่สร้างแผน', o.filter.dept || [], { placeholder: 'ทั้งหมด', optional: true }),
-    multiDropdown('ปีงบประมาณ', o.filter.fy || [], { placeholder: 'ทั้งหมด', optional: true })]);  /* 14 ธ.ค. 2569 เอาตัวกรองระยะเวลาตามสัญญาออก (MTD-1093) */
   return scr;
 }
 
@@ -1051,11 +1050,9 @@ const NOTI_KRY_APPT = [['Brand', 'นัดตรวจ ปจ.2 ทะเบี
 const NOTI_KRY = [['Brand', 'เปลี่ยนนัดตรวจ ปจ.2 แผนเดินทาง ' + T1.name + ' ยานพาหนะในเขต 1 คัน ช่วงวันที่ดำเนินการใหม่ 15/11/2569 – 25/12/2569', '10 นาทีที่แล้ว'],
   ['Brand', 'ยกเลิกนัดตรวจ ปจ.2 แผนเดินทาง ' + T1.name + ' ยานพาหนะในเขต 1 คัน', '1 ชั่วโมงที่แล้ว']];
 const SCENARIOS = [
-  ['S1 · กบค. ดูรายการแผนตรวจ ปจ.2 (บำรุงรักษาตามวาระ แท็บ ตรวจ ปจ.2 · คอลัมน์จำนวนวันคงเหลือ · เรียงได้ · ตัวกรอง 3 ช่อง)', [
+  ['S1 · กบค. ดูรายการแผนตรวจ ปจ.2 (บำรุงรักษาตามวาระ แท็บ ตรวจ ปจ.2 · คอลัมน์จำนวนวันคงเหลือ · เรียงได้ · ไม่มีปุ่มตัวกรอง)', [
     ['รายการแผน', () => planList('S1 รายการแผน')],
     ['เมนู … ของแผนรออนุมัติ', () => planList('S1 เมนูแผน', { menu: 3, rows: [PLANS[1]].concat(PLANS.filter(p => p !== PLANS[1])) })],
-    ['แผงตัวกรอง', () => planList('S1 ตัวกรอง', { filter: { st: ['อนุมัติแล้ว'], dept: ['กบค.'], fy: [], range: '' } })],
-    ['กรองแล้ว · ชิปตัวกรอง', () => planList('S1 กรองแล้ว', { chips: ['อนุมัติแล้ว', 'กบค.'], rows: PLANS.filter(p => p.st === 'approved' && p.dept === 'กบค.') })],
     ['ค้นหาไม่พบ', () => planList('S1 ค้นหาไม่พบ', { query: 'ภาคใต้ 2571', rows: [] })],
     ['แท็บเสร็จสิ้นและยกเลิก', () => planList('S1 เสร็จสิ้นและยกเลิก', { tab: 1 })],
     ['ยังไม่มีแผน', () => planList('S1 ยังไม่มีแผน', { empty: true })]]],
