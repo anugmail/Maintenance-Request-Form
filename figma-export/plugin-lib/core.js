@@ -728,13 +728,13 @@ async function pageHead(o) {
     const w = frame('Page header', 'VERTICAL', { gap: 16 });
     add(w, ph, 'h');
     const ab = frame('Actions', 'HORIZONTAL', { gap: 12 });
-    o.actions.forEach(a => { const b = btn(a[0], a[1], { icon: a[2] }); ab.appendChild(b); b.layoutGrow = 1; });
+    o.actions.forEach(a => { const b = btn(a[0], a[1], Object.assign({ icon: a[2] }, a[3])); ab.appendChild(b); b.layoutGrow = 1; });   // a[3] = { disabled } (17 ธ.ค. 2569 ปุ่มส่งอนุมัติปิดแผนเดินทางกดไม่ได้จนผลครบ)
     add(w, ab, 'h');
     return w;
   }
   const wrap = row('Page header', [], { gap: 12, hug: true, align: 'MAX' });
   wrap.appendChild(ph); ph.layoutGrow = 1;
-  const ab = row('Actions', o.actions.map(a => btn(a[0], a[1], { icon: a[2] })), { gap: 12, hug: true });
+  const ab = row('Actions', o.actions.map(a => btn(a[0], a[1], Object.assign({ icon: a[2] }, a[3]))), { gap: 12, hug: true });
   wrap.appendChild(ab);
   return wrap;
 }
